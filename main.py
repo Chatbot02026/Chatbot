@@ -17,6 +17,7 @@ STATIC_FILES: dict[str, tuple[str, str]] = {
     "index.html": (HTML, "no-store"),
     "admin.html": (HTML, "no-store"),
     "supabase-config.js": (JS, "no-cache"),
+    "e2e.js": (JS, "no-cache"),
     "sw.js": (JS, "no-cache"),
     "manifest.json": (MANIFEST, "no-cache"),
     "icon-192.png": (PNG, "public, max-age=86400"),
