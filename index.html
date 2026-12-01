@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#05070d">
 <meta name="description" content="Chatbot — təhlükəsiz qrup çatı">
-<link rel="manifest" href="/manifest.json?v=3">
-<link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=2">
-<link rel="apple-touch-icon" href="/icon-192.png?v=2">
+<link rel="manifest" href="[/manifest.json?v=3](https://chatbot-delta-two-40.vercel.app/manifest.json?v=3)">
+<link rel="icon" type="image/png" sizes="192x192" href="[/icon-192.png?v=2](https://chatbot-delta-two-40.vercel.app/icon-192.png?v=2)">
+<link rel="apple-touch-icon" href="[/icon-192.png?v=2](https://chatbot-delta-two-40.vercel.app/icon-192.png?v=2)">
 <title>Chatbot — Giriş</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<link rel="preconnect" href="[https://fonts.googleapis.com](https://fonts.googleapis.com/)">
+<link rel="preconnect" href="[https://fonts.gstatic.com](https://fonts.gstatic.com/)" crossorigin>
+<link href="[https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap](https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700\&family=JetBrains+Mono:wght@500\&display=swap)" rel="stylesheet">
 <style>
 :root{
   --bg:#05070d; --glass:rgba(16,24,40,.55); --line:rgba(130,180,255,.16);
@@ -317,7 +317,7 @@ setTimeout(function(){
 
 <script type="module">
 let createClient, SUPABASE_URL, SUPABASE_ANON_KEY, E2E;
-try{ ({ createClient } = await import('https://esm.sh/@supabase/supabase-js@2')); }
+try{ ({ createClient } = await import('https\://esm.sh/@supabase/supabase-js\@2')); }
 catch(e){ window.__fatal('Supabase kitabxanası yüklənmədi — internet bağlantısını yoxlayın.'); throw e; }
 try{ ({ SUPABASE_URL, SUPABASE_ANON_KEY } = await import('/supabase-config.js')); }
 catch(e){ window.__fatal('supabase-config.js tapılmadı.'); throw e; }
@@ -325,12 +325,12 @@ try{ E2E = await import('/e2e.js?v=5'); }
 catch(e){ window.__fatal('e2e.js tapılmadı.'); throw e; }
 
 const configured =
+  typeof SUPABASE_URL === 'string' &&
+  typeof SUPABASE_ANON_KEY === 'string' &&
+  SUPABASE_URL.length > 0 &&
+  SUPABASE_ANON_KEY.length > 0 &&
   !SUPABASE_URL.includes('YOUR_PROJECT') &&
   !SUPABASE_ANON_KEY.includes('YOUR_PUBLIC');
-
-const $ = selector => document.querySelector(selector);
-
-let supabase = null;
 let user = null;
 let currentUid = null;
 let activeGroup = null;
@@ -544,7 +544,7 @@ function toast(text){
 /* ===== SAFE HTML ===== */
 function safe(value){
   return String(value ?? '').replace(/[&<>"']/g, c => ({
-    '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'
+    '&':'\&','<':'<','>':'>','"':'\"',"'":'\''
   }[c]));
 }
 
@@ -1351,3 +1351,4 @@ document.querySelectorAll('.appver').forEach(e => { e.textContent = 'v5 ✓'; })
 </script>
 </body>
 </html>
+
