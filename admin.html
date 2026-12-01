@@ -161,6 +161,32 @@ main.wide .feed{display:none}
 .feed li small{font-size:11px}
 #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%) translateY(20px);opacity:0;z-index:30;padding:10px 18px;border-radius:var(--r-md);transition:.25s;pointer-events:none}
 #toast.on{opacity:1;transform:translateX(-50%)}
+/* SOS */
+.btn.sos{background:var(--pink);border-color:var(--pink);color:#05070d;font-weight:700;letter-spacing:.05em}
+.btn.sos:hover{background:#ff6fa3}
+.sosbar{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 20px;border-radius:var(--r-lg);background:rgba(255,77,141,.14);border:1px solid rgba(255,77,141,.55);color:var(--pink);font-weight:600}
+/* All PDF */
+.arcs{display:grid;gap:14px}
+.arc{border:1px solid rgba(255,77,141,.45);border-radius:var(--r-md);background:rgba(5,7,13,.55);padding:18px;display:grid;gap:14px}
+.arc-top{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.arc-top h3{font-size:16px;margin-bottom:2px}
+.arc-top small{color:var(--muted);font-size:12px;display:block}
+.timer{font:500 34px 'JetBrains Mono',monospace;color:var(--amber);line-height:1;text-align:right}
+.timer small{display:block;font:400 11px Sora,sans-serif;color:var(--muted);margin-top:4px}
+.timer.hot{color:var(--pink);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.45}}
+.bar{height:4px;border-radius:4px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--pink),var(--amber));transition:width 1s linear}
+.arc-mem{font-size:13px;color:var(--muted)}
+.arc-mem b{color:var(--text);font-weight:500}
+.cancel{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cancel .field{flex:1;min-width:170px;padding:10px 12px;font:500 14px 'JetBrains Mono',monospace;letter-spacing:.08em}
+/* Vacib mesajlar */
+.alert{border:1px solid rgba(255,77,141,.45);background:rgba(255,77,141,.06);border-radius:var(--r-md);padding:16px;display:grid;gap:10px}
+.alert-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.alert-top b{color:var(--pink);font-weight:600}
+.alert blockquote{margin:0;padding:10px 14px;border-left:3px solid var(--pink);background:rgba(5,7,13,.5);border-radius:0 8px 8px 0;font-style:italic;white-space:pre-wrap;overflow-wrap:anywhere}
+.alert small{color:var(--muted);font-size:12px}
 [hidden]{display:none!important}
 
 @media(max-width:1000px){main{grid-template-columns:1fr}.feed{order:2}}
@@ -177,8 +203,11 @@ main.wide .feed{display:none}
   .gitem{min-width:190px}
   .chatbox{height:480px}
   .msg{max-width:88%}
+  .arc>.cancel>.btn{width:100%}
+  .arc form.cancel{flex-basis:100%}
+  .timer{text-align:left}
 }
-@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}.timer.hot{animation:none}}
 </style>
 </head>
 <body>
@@ -201,16 +230,19 @@ main.wide .feed{display:none}
 <div id="app">
   <header class="glass">
     <div class="brand"><div class="logo">C</div><div><b>Chatbot Admin</b><small>Sistem idarəetmə paneli</small></div></div>
-    <div class="who"><b id="who"></b><button class="btn sm" id="logout">Çıxış</button></div>
+    <div class="who"><button class="btn sm sos" id="sosBtn" title="Bütün qrupları bağla, bütün yazışmaları sil">⚠ SOS</button><b id="who"></b><button class="btn sm" id="logout">Çıxış</button></div>
   </header>
 
   <nav class="glass" role="tablist" aria-label="Bölmələr">
     <button role="tab" data-tab="groups" aria-selected="true"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2.2.6 3.5 2.4 3.5 5.5"/></svg>Qruplar</button>
     <button role="tab" data-tab="requests" aria-selected="false"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-6 6c0 5-2 6-2 7h16c0-1-2-2-2-7a6 6 0 0 0-6-6zM10 20a2 2 0 0 0 4 0"/></svg>Qoşulma sorğuları<span class="count" id="reqCount" hidden></span></button>
     <button role="tab" data-tab="messages" aria-selected="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Mesajlar</button>
+    <button role="tab" data-tab="pdf" aria-selected="false"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h4"/></svg>All PDF<span class="count" id="pdfCount" hidden></span></button>
+    <button role="tab" data-tab="alerts" aria-selected="false"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>Vacib mesajlar<span class="count" id="alertCount" hidden></span></button>
   </nav>
 
   <main id="main">
+    <div class="sosbar" id="sosBar" hidden><span>⚠ SOS rejimi aktivdir — «Chatbot operasyonu bitmişdir». İstifadəçilər sistemə daxil ola bilmir.</span><button class="btn sm" id="sosEnd">Sistemi yenidən aç</button></div>
     <div class="stats">
       <div class="stat glass"><div class="ic" style="background:rgba(76,201,240,.15);color:var(--cyan)"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/></svg></div><div><strong id="sGroups">0</strong><span>Aktiv qrup</span></div></div>
       <div class="stat glass"><div class="ic" style="background:rgba(255,77,141,.15);color:var(--pink)"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-6 6c0 5-2 6-2 7h16c0-1-2-2-2-7a6 6 0 0 0-6-6zM10 20a2 2 0 0 0 4 0"/></svg></div><div><strong id="sReq">0</strong><span>Gözləyən sorğu</span></div></div>
@@ -263,6 +295,22 @@ main.wide .feed{display:none}
       </div>
     </section>
 
+    <!-- ALL PDF -->
+    <section class="panel glass" id="tab-pdf" hidden>
+      <div class="arc-top">
+        <div><h2>All PDF</h2><p class="sub" style="margin-bottom:0">«Təhlükə» basılan qrupların yazışması burada PDF kimi saxlanır. Sayğac bitəndə PDF və mesajlar həmişəlik silinir. Ləğv sözünü yazsanız, üzvlər və mesajlar geri qaytarılır.</p></div>
+        <button class="btn sm" id="soundBtn" type="button">🔊 Səs açıq</button>
+      </div>
+      <div class="arcs" id="arcList" style="margin-top:18px"></div>
+    </section>
+
+    <!-- VACİB MESAJLAR -->
+    <section class="panel glass" id="tab-alerts" hidden>
+      <h2>Vacib mesajlar</h2>
+      <p class="sub">«Təhlükədəyəm» düyməsini basan istifadəçilərin son sözləri. Bu istifadəçilərin bütün məlumatları artıq silinib.</p>
+      <div class="reqs" id="alertList"></div>
+    </section>
+
     <aside class="feed glass"><h2>Son fəaliyyət</h2><ul id="feedList"></ul></aside>
   </main>
 </div>
@@ -276,7 +324,8 @@ const rand=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(b=>b.toString(
 const ts=s=>new Date(s).getTime();
 
 /* yaddaş keşi (hər yükləmədə serverdən yenilənir) */
-let G=[], R=[];
+let G=[], R=[], A=[], L=[], sosOn=false;
+const THREAT_MIN=10;   // təhlükə sayğacı (dəqiqə)
 const findG=id=>G.find(g=>g.id===id);
 /* "Son fəaliyyət" yalnız bu brauzerdə saxlanır */
 let feed=[];
@@ -290,7 +339,7 @@ async function getSb(){
   if(sb)return sb;
   const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2');
   const cfg=await import('/supabase-config.js');
-  E2E=await import('/e2e.js');
+  E2E=await import('/e2e.js?v=5');
   sb=createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{
     auth:{storageKey:'chatbot-admin-auth',persistSession:true,autoRefreshToken:true}
   });
@@ -374,13 +423,70 @@ const api={
   },
   async markThreat(id){
     const g=findG(id);
+    if(!g)throw new Error('Qrup tapılmadı');
+    // 1) yazışma PDF-ə çevrilir (admin brauzerində, şifrə açılmış halda)
+    const msgs=await api.listMessages(id);
+    const pdf=await renderPdf(g,msgs);
+    // 2) PDF yalnız adminlərin açarı ilə şifrələnir
+    const sealed=await E2E.sealBytes(pdf,await api.adminPubs());
+    // 3) serverdə: arxiv + mesajlar köçürülür + üzvlər çıxarılır + kod və açar dəyişir
     const raw=E2E.newGroupKey();
-    const {data,error}=await sb.rpc('admin_threat',{p_group:id,p_code:rand(),p_wrapped:await E2E.wrapFor(myId.pub,raw)});
+    const {data,error}=await sb.rpc('admin_threat',{p_group:id,p_code:rand(),p_wrapped:await E2E.wrapFor(myId.pub,raw),
+      p_pdf:sealed.box,p_pdf_keys:sealed.keys,p_minutes:THREAT_MIN});
     if(error)throw error;
-    const before=data||[];
-    log(`Təhlükə: «${g?g.name:'?'}». Təhlükədən əvvəl qrupda olanlar: ${before.join(', ')||'heç kim'}`,'pink');
+    const before=data?.members||[];
+    log(`Təhlükə: «${g.name}». Təhlükədən əvvəl qrupda olanlar: ${before.join(', ')||'heç kim'}`,'pink');
+    broadcast();
     return before;
   },
+  async adminPubs(){
+    const {data,error}=await sb.rpc('admin_public_keys');
+    if(error)throw error;
+    if(!data?.length)throw new Error('Admin açarı tapılmadı');
+    return data;
+  },
+  /* All PDF */
+  async loadArchives(){
+    const {data,error}=await sb.rpc('admin_archives');
+    if(error){fail('All PDF yüklənmədi',error);A=[];return A;}
+    A=(data||[]).map(a=>({id:a.id,groupId:a.group_id,name:a.group_name,members:(a.members||[]).map(m=>m.email||'?'),
+      n:Number(a.msg_count)||0,created:ts(a.created_at),expires:ts(a.expires_at)}));
+    return A;
+  },
+  async downloadPdf(a){
+    const {data,error}=await sb.from('threat_archives').select('pdf,pdf_keys').eq('id',a.id).single();
+    if(error)throw error;
+    const bytes=await E2E.openBytes(data.pdf,data.pdf_keys,me.id,myId.priv);
+    const url=URL.createObjectURL(new Blob([bytes],{type:'application/pdf'}));
+    const d=new Date(a.created);
+    const el=Object.assign(document.createElement('a'),{href:url,download:`${a.name.replace(/[\\/:*?"<>|]+/g,'_')}-arxiv-${d.toISOString().slice(0,16).replace(/[:T]/g,'-')}.pdf`});
+    document.body.append(el);el.click();el.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);
+    log(`«${a.name}» arxiv PDF-i yükləndi`,'cyan');
+  },
+  async cancelThreat(id,word){
+    const w=word.trim().toLocaleUpperCase('az').normalize('NFC');
+    const {data,error}=await sb.rpc('admin_cancel_threat',{p_archive:id,p_word:w});
+    if(error)throw error;
+    log(`«${data}» təhlükəsi ləğv edildi — üzvlər və mesajlar qaytarıldı`,'ok');
+    broadcast();
+    return data;
+  },
+  /* Vacib mesajlar */
+  async loadAlerts(){
+    const {data,error}=await sb.from('important_messages').select('id,email,words,created_at').order('created_at',{ascending:false});
+    if(error){fail('Vacib mesajlar yüklənmədi',error);L=[];return L;}
+    L=await Promise.all((data||[]).map(async m=>{
+      let words='';
+      if(m.words){try{words=await E2E.openText(m.words,me.id,myId.priv);}catch(e){words='(son sözlər açıla bilmədi)';}}
+      return {id:m.id,email:m.email||'?',words,time:ts(m.created_at)};
+    }));
+    return L;
+  },
+  async deleteAlert(id){const {error}=await sb.from('important_messages').delete().eq('id',id);if(error)throw error;},
+  /* SOS */
+  async loadStatus(){const {data}=await sb.from('system_status').select('sos').eq('id',1).maybeSingle();sosOn=!!data?.sos;},
+  async sos(){const {error}=await sb.rpc('admin_sos');if(error)throw error;log('SOS: bütün qruplar boşaldıldı, bütün yazışmalar silindi','pink');broadcast();},
+  async sosEnd(){const {error}=await sb.rpc('admin_sos_end');if(error)throw error;log('SOS bitdi — sistem yenidən açıqdır','ok');broadcast();},
   async clearThreat(id){
     const g=findG(id);
     const {error}=await sb.from('groups').update({threat:false}).eq('id',id);
@@ -481,7 +587,8 @@ api.restore().then(u=>{if(u)enter(u);}).catch(x=>{
 /* ===== bölmələr ===== */
 function showTab(name){
   document.querySelectorAll('nav [role=tab]').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===name));
-  ['groups','requests','messages'].forEach(n=>$('#tab-'+n).hidden=n!==name);
+  ['groups','requests','messages','pdf','alerts'].forEach(n=>$('#tab-'+n).hidden=n!==name);
+  if(name==='alerts'){alertSeen=now();try{localStorage.setItem('chatbot_alerts_seen',alertSeen);}catch(e){}renderStats();}
   $('#main').classList.toggle('wide',name==='messages');
   if(name==='messages')renderChat();
 }
@@ -494,6 +601,10 @@ function renderStats(){
   $('#sReq').textContent=pend;
   $('#sMsg').textContent=G.reduce((a,g)=>a+g.n,0);
   const c=$('#reqCount');c.hidden=!pend;c.textContent=pend;
+  const pc=$('#pdfCount');pc.hidden=!A.length;pc.textContent=A.length;
+  const nw=L.filter(x=>x.time>alertSeen).length;
+  const ac=$('#alertCount');ac.hidden=!nw;ac.textContent=nw;
+  $('#sosBar').hidden=!sosOn;
 }
 
 /* ===== QRUPLAR ===== */
@@ -532,10 +643,16 @@ $('#groupList').addEventListener('click',async e=>{
   try{
     if(d.chg){await api.changeCode(d.chg);toast('Yeni kod yaradıldı');}
     if(d.threat){
-      if(!confirm('Bu qrupda təhlükə var?\n\nGiriş kodu və şifrələmə açarı dəyişəcək, BÜTÜN üzvlər qrupdan çıxarılacaq, gözləyən sorğular rədd ediləcək. Qrupda olanların siyahısı qeyd olunacaq.'))return;
-      const before=await api.markThreat(d.threat);toast(`Kod və açar dəyişdi · ${before.length} üzv çıxarıldı`);
+      unlockAudio();
+      if(!confirm('Bu qrupda təhlükə var?\n\n• Bütün üzvlər qrupdan çıxarılacaq və yenidən sorğu göndərməli olacaq\n• Yazışma PDF olaraq «All PDF»-ə düşəcək, mesajlar qrupdan silinəcək\n• Kod və şifrələmə açarı dəyişəcək\n• '+THREAT_MIN+' dəqiqəlik sayğac başlayacaq — ləğv edilməsə PDF də silinəcək'))return;
+      t.disabled=true;toast('PDF hazırlanır...');
+      const before=await api.markThreat(d.threat);toast(`Təhlükə rejimi · ${before.length} üzv çıxarıldı`);
+      await refresh();showTab('pdf');return;
     }
-    if(d.clear){await api.clearThreat(d.clear);toast('Təhlükə işarəsi götürüldü');}
+    if(d.clear){
+      if(A.some(a=>a.groupId===d.clear)){showTab('pdf');return;}
+      await api.clearThreat(d.clear);toast('Təhlükə işarəsi götürüldü');
+    }
     if(d.del){if(!confirm('Bu qrup və bütün mesajları silinsin?'))return;await api.deleteGroup(d.del);toast('Qrup silindi');}
   }catch(x){fail('Alınmadı',x);}
   refresh();
@@ -633,9 +750,9 @@ async function refresh(){
   if(busy){again=true;return;}
   busy=true;
   try{
-    await Promise.all([api.loadGroups(),api.loadRequests()]);
+    await Promise.all([api.loadGroups(),api.loadRequests(),api.loadArchives(),api.loadAlerts(),api.loadStatus()]);
     if(await api.syncKeys())await api.loadGroups();
-    renderGroups();renderReq();renderFeed();
+    renderGroups();renderReq();renderFeed();renderArchives();renderAlerts();
     if(!$('#tab-messages').hidden)await renderChat();
     await renderAccounts();
   }finally{busy=false;if(again){again=false;refresh();}}
@@ -647,11 +764,208 @@ function watch(){
   if(!sb||chan)return;
   const kick=()=>{clearTimeout(rt);rt=setTimeout(refresh,300);};
   chan=sb.channel('admin-live');
-  for(const table of ['account_approvals','join_requests','groups','group_members','messages'])
+  sysChan=sb.channel('chatbot-system');sysChan.subscribe();
+  for(const table of ['account_approvals','join_requests','groups','group_members','messages','threat_archives','important_messages','system_status'])
     chan.on('postgres_changes',{event:'*',schema:'public',table},kick);
   chan.subscribe();
 }
-function unwatch(){if(chan){sb.removeChannel(chan);chan=null;}}
+function unwatch(){if(chan){sb.removeChannel(chan);chan=null;}if(sysChan){sb.removeChannel(sysChan);sysChan=null;}}
+/* istifadəçi səhifələrinə «vəziyyəti yenidən yoxla» siqnalı (məs. qrupdan çıxarıldınız) */
+let sysChan=null;
+async function broadcast(){try{if(sysChan)await sysChan.send({type:'broadcast',event:'recheck',payload:{t:now()}});}catch(e){console.error(e);}}
+
+/* ===== ALL PDF ===== */
+const mmss=ms=>{const s=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');};
+function renderArchives(){
+  $('#arcList').innerHTML=A.length?A.map(a=>{const left=a.expires-now(),full=a.expires-a.created;return `
+    <article class="arc" data-arc="${a.id}">
+      <div class="arc-top">
+        <div><h3>«${esc(a.name)}» — təhlükə arxivi</h3>
+          <small>${new Date(a.created).toLocaleString('az')} · ${a.n} mesaj · PDF şifrəli saxlanır</small></div>
+        <div class="timer${left<60000?' hot':''}" data-timer="${a.id}">${mmss(left)}<small>PDF silinənə qədər</small></div>
+      </div>
+      <div class="bar"><i data-bar="${a.id}" style="width:${Math.max(0,Math.min(100,left/full*100))}%"></i></div>
+      <div class="arc-mem">Təhlükədən əvvəl qrupda olanlar: <b>${a.members.length?a.members.map(esc).join(', '):'heç kim'}</b></div>
+      <div class="cancel">
+        <button class="btn sm primary" data-dl="${a.id}">⬇ PDF-i yüklə</button>
+        <form class="cancel" data-cform="${a.id}" style="flex:1">
+          <input class="field" name="w" placeholder="Təhlükəni ləğv edin" autocomplete="off" aria-label="Ləğv sözü">
+          <button class="btn sm warn" type="submit">Təhlükəni ləğv et</button>
+        </form>
+      </div>
+    </article>`;}).join('')
+    :`<div class="empty"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4"/></svg>Aktiv təhlükə arxivi yoxdur.</div>`;
+  renderStats();
+}
+$('#arcList').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-dl]');if(!b)return;
+  const a=A.find(x=>x.id===b.dataset.dl);if(!a)return;
+  b.disabled=true;
+  try{await api.downloadPdf(a);}catch(x){fail('PDF açılmadı',x);}finally{b.disabled=false;}
+});
+$('#arcList').addEventListener('submit',async e=>{
+  const f=e.target.closest('[data-cform]');if(!f)return;e.preventDefault();
+  const w=f.w.value;if(!w.trim())return toast('Ləğv sözünü yazın');
+  const btn=f.querySelector('button');btn.disabled=true;
+  try{const name=await api.cancelThreat(f.dataset.cform,w);toast(`«${name}» təhlükəsi ləğv edildi`);beep(660,.15,.2);setTimeout(()=>beep(990,.25,.2),160);await refresh();}
+  catch(x){
+    const m=String(x.message||x);
+    if(/wrong_word/.test(m)){toast('Ləğv sözü yanlışdır');f.w.value='';f.w.focus();beep(220,.3,.25);}
+    else if(/expired/.test(m)){toast('Vaxt bitib — arxiv silinib');refresh();}
+    else fail('Alınmadı',x);
+  }finally{btn.disabled=false;}
+});
+
+/* ===== sayğac + səs ===== */
+let actx=null, muted=false;
+try{muted=localStorage.getItem('chatbot_muted')==='1';}catch(e){}
+function unlockAudio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();}catch(e){}}
+function beep(f,d,v){
+  if(muted||!actx||actx.state!=='running')return;
+  const o=actx.createOscillator(),g=actx.createGain(),t=actx.currentTime;
+  o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(g).connect(actx.destination);o.start(t);o.stop(t+d+.02);
+}
+function soundLabel(){$('#soundBtn').textContent=muted?'🔇 Səs bağlı':(actx&&actx.state==='running'?'🔊 Səs açıq':'🔊 Səsi aktivləşdir');}
+$('#soundBtn').onclick=()=>{
+  if(!muted&&(!actx||actx.state!=='running')){unlockAudio();}else{muted=!muted;try{localStorage.setItem('chatbot_muted',muted?'1':'0');}catch(e){}}
+  unlockAudio();setTimeout(soundLabel,50);beep(880,.08,.15);
+};
+document.addEventListener('pointerdown',()=>{unlockAudio();setTimeout(soundLabel,50);},{once:true});
+setInterval(()=>{
+  if(!A.length)return;
+  let expired=false, minLeft=Infinity;
+  for(const a of A){
+    const left=a.expires-now();minLeft=Math.min(minLeft,left);
+    const el=document.querySelector(`[data-timer="${a.id}"]`);
+    if(el){el.firstChild.textContent=mmss(left);el.classList.toggle('hot',left<60000);}
+    const bar=document.querySelector(`[data-bar="${a.id}"]`);
+    if(bar)bar.style.width=Math.max(0,Math.min(100,left/(a.expires-a.created)*100))+'%';
+    if(left<=0)expired=true;
+  }
+  if(minLeft>0){
+    if(minLeft<=10000){beep(1400,.09,.3);setTimeout(()=>beep(1400,.09,.3),180);}
+    else if(minLeft<=60000)beep(1000,.07,.18);
+    else beep(760,.04,.06);
+  }
+  if(expired){beep(300,.6,.3);toast('Vaxt bitdi — arxiv PDF-i silindi');refresh();}
+},1000);
+
+/* ===== VACİB MESAJLAR ===== */
+let alertSeen=0;
+try{alertSeen=Number(localStorage.getItem('chatbot_alerts_seen'))||0;}catch(e){}
+function renderAlerts(){
+  $('#alertList').innerHTML=L.length?L.map(m=>`
+    <article class="alert">
+      <div class="alert-top"><div><b>⚠ «${esc(m.email)}»</b> təhlükədə olduğunu dedi və hər şeyi sildi.</div>
+        <button class="iconbtn" data-adel="${m.id}" title="Sil" aria-label="Sil">${I.trash}</button></div>
+      ${m.words?`<div><small>Son sözləri:</small><blockquote>${esc(m.words)}</blockquote></div>`:''}
+      <small>${new Date(m.time).toLocaleString('az')} · ${ago(m.time)}</small>
+    </article>`).join('')
+    :`<div class="empty"><svg class="i" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17h.01"/></svg>Vacib mesaj yoxdur.</div>`;
+  if(!$('#tab-alerts').hidden){alertSeen=now();try{localStorage.setItem('chatbot_alerts_seen',alertSeen);}catch(e){}}
+  renderStats();
+}
+$('#alertList').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-adel]');if(!b)return;
+  if(!confirm('Bu vacib mesaj silinsin?'))return;
+  try{await api.deleteAlert(b.dataset.adel);toast('Silindi');refresh();}catch(x){fail('Silinmədi',x);}
+});
+
+/* ===== SOS ===== */
+$('#sosBtn').onclick=async()=>{
+  const w=prompt('⚠ DİQQƏT — SOS\n\n• Bütün qruplardan bütün üzvlər çıxarılacaq\n• BÜTÜN yazışmalar və All PDF arxivləri silinəcək\n• Bütün istifadəçilərə «Chatbot operasyonu bitmişdir» mesajı gedəcək\n\nBunu geri qaytarmaq olmaz. Təsdiq üçün SOS yazın:');
+  if((w||'').trim().toUpperCase()!=='SOS'){if(w!==null)toast('SOS ləğv edildi');return;}
+  try{await api.sos();toast('SOS icra edildi');}catch(x){fail('SOS alınmadı',x);}
+  refresh();
+};
+$('#sosEnd').onclick=async()=>{
+  if(!confirm('Sistem yenidən açılsın? İstifadəçilər yenidən daxil olub qrup kodu ilə sorğu göndərə biləcək.'))return;
+  try{await api.sosEnd();toast('Sistem yenidən açıldı');}catch(x){fail('Alınmadı',x);}
+  refresh();
+};
+
+/* ===== PDF yaradıcı (kitabxanasız: hər səhifə şəkil kimi, Azərbaycan hərfləri düzgün çıxır) ===== */
+async function renderPdf(g,msgs){
+  const W=1240,H=1754,M=96,FOOT=70;
+  const FF='Sora, "Segoe UI", Roboto, Arial, sans-serif';
+  try{await document.fonts.ready;}catch(e){}
+  const pages=[];let c=null,x=null,y=0;
+  const font=(w,sz)=>x.font=`${w} ${sz}px ${FF}`;
+  function newPage(){
+    c=document.createElement('canvas');c.width=W;c.height=H;x=c.getContext('2d');
+    x.fillStyle='#ffffff';x.fillRect(0,0,W,H);x.textBaseline='top';y=M;pages.push(c);
+  }
+  function ensure(h){if(y+h>H-M-FOOT)newPage();}
+  function wrap(t,maxW){
+    const out=[];
+    for(const para of String(t).split('\n')){
+      let line='';
+      for(const w of para.split(' ')){
+        const cand=line?line+' '+w:w;
+        if(x.measureText(cand).width<=maxW){line=cand;continue;}
+        if(line)out.push(line);
+        line=w;
+        while(x.measureText(line).width>maxW){let i=line.length;while(i>1&&x.measureText(line.slice(0,i)).width>maxW)i--;out.push(line.slice(0,i));line=line.slice(i);}
+      }
+      out.push(line);
+    }
+    return out;
+  }
+  newPage();
+  // başlıq
+  x.fillStyle='#ff4d8d';x.fillRect(M,y,8,92);
+  font(700,40);x.fillStyle='#0b1220';x.fillText('Təhlükə arxivi',M+28,y);
+  font(500,26);x.fillStyle='#334';x.fillText(`«${g.name}» qrupu`,M+28,y+54);y+=128;
+  font(400,20);x.fillStyle='#556';
+  const meta=[`Tarix: ${new Date().toLocaleString('az')}`,`Mesaj sayı: ${msgs.length}`,
+    `Təhlükədən əvvəl qrupda olanlar (${g.members.length}): ${g.members.join(', ')||'heç kim'}`];
+  for(const m of meta)for(const l of wrap(m,W-2*M)){ensure(30);x.fillText(l,M,y);y+=30;}
+  y+=14;x.fillStyle='#dde3ee';x.fillRect(M,y,W-2*M,2);y+=30;
+  if(!msgs.length){font(400,22);x.fillStyle='#778';x.fillText('Bu qrupda mesaj yoxdur.',M,y);}
+  for(const m of msgs){
+    font(400,23);const lines=wrap(m.text,W-2*M-30);const h=34+lines.length*33+22;
+    ensure(Math.min(h,140));
+    font(600,18);x.fillStyle=m.me?'#0a7ea8':'#4a5a7a';
+    x.fillText(`${m.me?'Admin':m.who} · ${new Date(m.time).toLocaleString('az')}`,M,y);y+=30;
+    font(400,23);x.fillStyle=m.locked?'#99a':'#111827';
+    const top=y;
+    for(const l of lines){ensure(33);x.fillText(l,M+24,y);y+=33;}
+    x.fillStyle=m.me?'#4cc9f0':'#c9d2e3';x.fillRect(M+4,Math.max(top,M),4,Math.max(8,y-Math.max(top,M)-4));
+    y+=22;
+  }
+  // altlıq + JPEG
+  const imgs=[];
+  for(let i=0;i<pages.length;i++){
+    x=pages[i].getContext('2d');font(400,17);x.fillStyle='#99a';x.textBaseline='alphabetic';
+    x.fillText(`Chatbot · «${g.name}» · məxfi`,M,H-48);
+    const pg=`${i+1} / ${pages.length}`;x.fillText(pg,W-M-x.measureText(pg).width,H-48);
+    const blob=await new Promise(r=>pages[i].toBlob(r,'image/jpeg',.85));
+    imgs.push({w:W,h:H,data:new Uint8Array(await blob.arrayBuffer())});
+  }
+  return buildPdf(imgs);
+}
+function buildPdf(images){
+  const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+  const push=v=>{const b=typeof v==='string'?enc.encode(v):v;parts.push(b);len+=b.length;};
+  const obj=(id,...body)=>{offs[id]=len;push(id+' 0 obj\n');body.forEach(push);push('\nendobj\n');};
+  push('%PDF-1.4\n');push(new Uint8Array([37,226,227,207,211,10]));
+  const n=images.length;
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2,`<< /Type /Pages /Count ${n} /Kids [${images.map((_,i)=>(3+3*i)+' 0 R').join(' ')}] >>`);
+  images.forEach((im,i)=>{
+    const p=3+3*i,cs='q 595 0 0 842 0 0 cm /Im0 Do Q';
+    obj(p,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /XObject << /Im0 ${p+2} 0 R >> >> /Contents ${p+1} 0 R >>`);
+    obj(p+1,`<< /Length ${cs.length} >>\nstream\n`,cs,'\nendstream');
+    obj(p+2,`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.data.length} >>\nstream\n`,im.data,'\nendstream');
+  });
+  const total=3+3*n,xref=len;
+  let t=`xref\n0 ${total}\n0000000000 65535 f \n`;
+  for(let i=1;i<total;i++)t+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  push(t+`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  const out=new Uint8Array(len);let o=0;for(const b of parts){out.set(b,o);o+=b.length;}
+  return out;
+}
 
 /* ===== arxa fon: hərəkətli şəbəkə ===== */
 (function(){
