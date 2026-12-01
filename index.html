@@ -144,7 +144,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-conte
 <!-- LOGIN / QEYDİYYAT -->
 <section id="login-screen">
   <div class="login-card glass">
-    <div class="brand"><div class="logo">C</div><div><b>Chatbot</b><small>Təhlükəsiz qrup çatı</small></div></div>
+    <div class="brand"><div class="logo">C</div><div><b>Chatbot</b><small>Təhlükəsiz qrup çatı · <span class="appver">v5</span></small></div></div>
 
     <div id="form-view">
       <div class="seg">
@@ -203,6 +203,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-conte
       <h3 id="pending-email" style="color:var(--cyan)"></h3>
       <p id="pending-text">Hesabınız adminə göndərilib. Admin təsdiqləyən kimi bu səhifə avtomatik yenilənəcək və qrup kodunu daxil edə biləcəksiniz.</p>
       <button id="pending-check" type="button" class="btn primary">Yenidən yoxla</button>
+      <button type="button" class="btn danger panic-btn">⚠ Təhlükədəyəm</button>
       <button id="pending-out" type="button" class="btn">Çıxış</button>
     </div>
 
@@ -216,7 +217,14 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-conte
         <button id="code-submit" class="btn primary" type="submit" style="margin-top:12px">Qoşul</button>
       </form>
       <button id="code-again" type="button" class="btn primary hidden">Başqa kod yaz</button>
+      <button type="button" class="btn danger panic-btn">⚠ Təhlükədəyəm</button>
       <button id="code-out" type="button" class="btn">Çıxış</button>
+    </div>
+
+    <div id="end-view" class="success hidden">
+      <div class="check" id="end-icon" style="color:var(--pink);background:rgba(255,77,141,.1);border-color:rgba(255,77,141,.5);box-shadow:0 0 34px rgba(255,77,141,.25)">⚠</div>
+      <h1 id="end-title"></h1>
+      <p id="end-text"></p>
     </div>
   </div>
 </section>
@@ -224,10 +232,11 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-conte
 <!-- QRUP ÇATI -->
 <div id="app" class="hidden">
   <header class="glass">
-    <div class="brand"><div class="logo">C</div><div><b>Chatbot</b><small>Təhlükəsiz qrup çatı</small></div></div>
+    <div class="brand"><div class="logo">C</div><div><b>Chatbot</b><small>Təhlükəsiz qrup çatı · <span class="appver">v5</span></small></div></div>
     <div class="who">
       <span id="account-avatar" class="avatar">A</span>
       <b id="account-label"></b>
+      <button class="btn sm danger panic-btn" type="button">⚠ Təhlükədəyəm</button>
       <button class="btn sm" id="signout" type="button">Çıxış</button>
     </div>
   </header>
@@ -283,10 +292,37 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-conte
 
 <div id="toast" class="glass" role="status"></div>
 
+<script>
+/* Səhifə skripti yüklənməsə və ya xəta versə — telefonda da görünsün */
+window.__fatal = function(msg){
+  var show = function(){
+    var d = document.getElementById('fatal');
+    if(d) return;                       // ilk (ən aydın) səbəb ekranda qalsın
+    {
+      d = document.createElement('div'); d.id = 'fatal'; d.setAttribute('role','alert');
+      d.style.cssText = 'position:fixed;left:12px;right:12px;bottom:12px;z-index:300;padding:12px 14px;border-radius:12px;background:#2a0f1a;border:1px solid #ff4d8d;color:#ffd6e4;font:13px/1.45 system-ui,sans-serif;white-space:pre-wrap';
+      document.body.appendChild(d);
+    }
+    d.textContent = '⚠ ' + msg + '\nSəhifəni yeniləyin. Problem qalsa, bu yazının şəklini göndərin.';
+  };
+  if(document.body) show(); else document.addEventListener('DOMContentLoaded', show);
+};
+window.addEventListener('error', function(e){
+  if(e.message) window.__fatal('Xəta: ' + e.message + (e.filename ? ' (' + e.filename.split('/').pop() + ':' + e.lineno + ')' : ''));
+});
+setTimeout(function(){
+  if(!window.__appReady) window.__fatal('Səhifənin skripti yüklənmədi. İnterneti yoxlayın; brauzer çox köhnədirsə, onu yeniləyin.');
+}, 10000);
+</script>
+
 <script type="module">
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { SUPABASE_URL, SUPABASE_ANON_KEY } from '/supabase-config.js';
-import * as E2E from '/e2e.js';
+let createClient, SUPABASE_URL, SUPABASE_ANON_KEY, E2E;
+try{ ({ createClient } = await import('https://esm.sh/@supabase/supabase-js@2')); }
+catch(e){ window.__fatal('Supabase kitabxanası yüklənmədi — internet bağlantısını yoxlayın.'); throw e; }
+try{ ({ SUPABASE_URL, SUPABASE_ANON_KEY } = await import('/supabase-config.js')); }
+catch(e){ window.__fatal('supabase-config.js tapılmadı.'); throw e; }
+try{ E2E = await import('/e2e.js?v=5'); }
+catch(e){ window.__fatal('e2e.js tapılmadı — faylı GitHub-da supabase-config.js ilə eyni qovluğa yükləyin.'); throw e; }
 
 const configured =
   !SUPABASE_URL.includes('YOUR_PROJECT') &&
@@ -306,6 +342,8 @@ let pendingSuccess = false;
 let tab = 'chat';
 let unread = 0;
 let ring = null;   // şifrələmə açar dəsti
+let ended = null;  // 'sos' | 'panic' — son ekran göstərilib
+let hadGroups = false;
 
 /* ===== ARXA FON: canlı şəbəkə ===== */
 (function(){
@@ -602,8 +640,8 @@ function watchMembership(uid){
       () => {
         if(!$('#code-view').classList.contains('hidden')) showMainApp(user);
         loadGroups();
-        feed('ok', 'Admin sorğunuzu təsdiqlədi. Qrup siyahıya əlavə olundu.');
-        toast('Admin sorğunuzu təsdiqlədi. Qrup siyahıya əlavə olundu.');
+        feed('ok', 'Qrupa əlavə olundunuz.');
+        toast('Qrupa əlavə olundunuz.');
       })
     .subscribe();
 }
@@ -662,6 +700,7 @@ function showPending(status, u){
 }
 
 async function gate(u, manual = false){
+  if(await checkSos()) return;
   // Admin hesabı yalnız admin panelində işləyir — burada girişə icazə verilmir
   const { data:isAdm } = await supabase.rpc('is_admin');
   if(currentUid !== u.id) return;
@@ -709,11 +748,13 @@ function showCode(u, justApproved, state = 'enter'){
   ['form-view','success-view','pending-view'].forEach(id => $('#' + id).classList.add('hidden'));
   $('#code-view').classList.remove('hidden');
   $('#code-email').textContent = u?.email || '';
-  const sent = state === 'sent';
-  $('#code-icon').textContent = sent ? '⏳' : '🔑';
-  $('#code-title').textContent = sent ? 'Sorğunuz adminə göndərildi' : 'Chatbotun qrup kodunu daxil edin';
+  const sent = state === 'sent', kicked = state === 'kicked';
+  $('#code-icon').textContent = sent ? '⏳' : kicked ? '🛡' : '🔑';
+  $('#code-title').textContent = sent ? 'Sorğunuz adminə göndərildi'
+    : kicked ? 'Təhlükəsizlik üçün qrupdan çıxarıldınız' : 'Chatbotun qrup kodunu daxil edin';
   $('#code-text').textContent = sent
     ? 'Admin sizi qrupa qəbul edən kimi söhbət avtomatik açılacaq.'
+    : kicked ? 'Admin qrupda təhlükə aşkarladı. Təhlükəsizliyiniz üçün qrupdan çıxarıldınız. Admindən yeni qrup kodunu alıb yenidən sorğu göndərin.'
     : (justApproved ? 'Admin hesabınızı təsdiqlədi! ' : 'Hesabınız təsdiqlənib. ') + 'Admindən aldığınız qrup kodunu yazın.';
   $('#code-form').classList.toggle('hidden', sent);
   $('#code-again').classList.toggle('hidden', !sent);
@@ -742,6 +783,7 @@ async function joinWithCode(code){
     case 'pending':       return 'pending';
     case 'not_approved':  toast('Hesabınız hələ admin tərəfindən təsdiqlənməyib.'); return 'error';
     case 'not_logged_in': toast('Əvvəlcə daxil olun.'); return 'error';
+    case 'sos':           await checkSos(); return 'error';
     case 'no_key':        toast('Şifrələmə açarı yaradılmayıb. Çıxıb yenidən daxil olun.'); return 'error';
     default:              toast('Qrup kodu tapılmadı. Kodu yoxlayın.'); return 'invalid';
   }
@@ -751,6 +793,12 @@ async function joinWithCode(code){
 function showAuth(session){
   const newUser = session?.user || null;
   const newUid = newUser?.id || null;
+  if(ended){
+    user = null; currentUid = null;
+    $('#app').classList.add('hidden');
+    $('#login-screen').classList.remove('hidden');
+    return;
+  }
   user = newUser;
 
   // Token yenilənməsi zamanı səhifəni yenidən qurma
@@ -798,6 +846,7 @@ async function loadGroups(){
     (data || []).map(g => `<option value="${safe(g.id)}">${safe(g.name)}</option>`).join('');
 
   $('#st-groups').textContent = (data || []).length;
+  if(data?.length) hadGroups = true;
   feed('sys', `Qrup siyahısı yeniləndi: ${(data || []).length} qrup.`);
 
   if(activeGroup && data?.some(g => g.id === activeGroup.id)){
@@ -918,6 +967,121 @@ function appendMessage(m){
   box.scrollTop = box.scrollHeight;
   updateStats();
 }
+
+/* ===== SON EKRAN (SOS və ya «Təhlükədəyəm») ===== */
+async function endScreen(kind, icon, title, text){
+  ended = kind;
+  if(user) await E2E.forget(user.id);
+  ring = null; activeGroup = null; selectToken++;
+  await stopRealtime(); await stopMembers(); await stopApproval();
+  $('#app').classList.add('hidden');
+  $('#login-screen').classList.remove('hidden');
+  ['form-view','success-view','pending-view','code-view'].forEach(id => $('#' + id).classList.add('hidden'));
+  $('#end-view').classList.remove('hidden');
+  $('#end-icon').textContent = icon;
+  $('#end-title').textContent = title;
+  $('#end-text').textContent = text;
+  try{ await supabase.auth.signOut(); }catch(_){}
+  try{ localStorage.removeItem('chatbot-user-auth'); }catch(_){}
+}
+
+/* ===== SOS yoxlaması ===== */
+async function checkSos(){
+  const { data } = await supabase.from('system_status').select('sos,message').eq('id', 1).maybeSingle();
+  if(!data?.sos) return false;
+  if(ended !== 'sos'){
+    await endScreen('sos', '⚠', data.message || 'Chatbot operasyonu bitmişdir',
+      'Bütün qruplar bağlandı və yazışmalar silindi. Təhlükəsizliyiniz üçün bu cihazdakı açarlar da silindi.');
+  }
+  return true;
+}
+
+/* ===== Vəziyyəti yenidən yoxla (admin siqnalı, 30 san, səhifəyə qayıdanda) ===== */
+let rechecking = false;
+async function recheck(){
+  if(!supabase || rechecking) return;
+  rechecking = true;
+  try{
+    const { data } = await supabase.from('system_status').select('sos').eq('id', 1).maybeSingle();
+    if(data?.sos){ await checkSos(); return; }
+    if(ended === 'sos'){ location.reload(); return; }
+    if(ended || !user || !ring) return;
+
+    const { data:gs, error } = await supabase.from('groups').select('id');
+    if(error) return;
+    if(!gs.length){
+      if(hadGroups){
+        hadGroups = false; activeGroup = null; selectToken++;
+        await stopRealtime();
+        showCode(user, false, 'kicked');
+        toast('Təhlükəsizlik üçün qrupdan çıxarıldınız.');
+      }
+      return;
+    }
+    if(!$('#app').classList.contains('hidden')){
+      await loadGroups();
+      if(activeGroup) await loadMessages(selectToken);
+    }
+  }finally{ rechecking = false; }
+}
+
+function watchSystem(){
+  supabase.channel('chatbot-system').on('broadcast', { event:'recheck' }, () => recheck()).subscribe();
+  supabase.channel('sys-status')
+    .on('postgres_changes', { event:'*', schema:'public', table:'system_status' }, () => recheck())
+    .subscribe();
+  setInterval(recheck, 30000);
+  document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'visible') recheck(); });
+}
+
+/* ===== «TƏHLÜKƏDƏYƏM» ===== */
+function openPanic(){
+  if(!user || document.getElementById('panic-dialog')) return;
+  const wrap = document.createElement('div');
+  wrap.id = 'panic-dialog';
+  wrap.setAttribute('role', 'dialog');
+  wrap.setAttribute('aria-modal', 'true');
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:20px;background:rgba(5,7,13,.82);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)';
+  wrap.innerHTML = `<form class="glass" novalidate style="width:min(440px,100%);padding:26px;border-radius:20px;border-color:rgba(255,77,141,.55)">
+    <div style="font-size:38px;text-align:center;color:var(--pink)">⚠</div>
+    <h2 style="font-size:20px;text-align:center;margin:4px 0 8px">Təhlükədəsiniz?</h2>
+    <p style="color:var(--muted);font-size:13px;margin-bottom:14px;line-height:1.55">Son sözlərinizi yazın — onları yalnız admin oxuya biləcək. Göndərəndən sonra hesabınız, mesajlarınız və sizə aid hər şey <b style="color:var(--pink)">həmişəlik silinəcək</b>.</p>
+    <textarea class="field" data-w rows="4" maxlength="1000" placeholder="Son sözləriniz..." style="resize:vertical;min-height:96px;font:inherit"></textarea>
+    <div data-e role="alert" style="color:var(--pink);font-size:13px;min-height:18px;margin-top:8px"></div>
+    <button class="btn danger" data-s type="submit" style="width:100%;padding:12px;margin-top:4px">Göndər və hər şeyi sil</button>
+    <button class="btn" data-c type="button" style="width:100%;padding:10px;margin-top:8px">Ləğv et</button>
+  </form>`;
+  const q = sel => wrap.querySelector(sel);
+  const close = () => wrap.remove();
+  q('[data-c]').onclick = close;
+  wrap.addEventListener('keydown', e => { if(e.key === 'Escape') close(); });
+  q('form').onsubmit = async e => {
+    e.preventDefault();
+    if(!confirm('Hesabınız və sizə aid hər şey həmişəlik silinəcək. Davam edilsin?')) return;
+    const btn = q('[data-s]');
+    btn.disabled = true; btn.textContent = 'Silinir...'; q('[data-e]').textContent = '';
+    try{
+      const text = q('[data-w]').value.trim();
+      let words = null;
+      if(text){
+        const { data:pubs } = await supabase.rpc('admin_public_keys');
+        if(pubs?.length) words = await E2E.sealText(text, pubs);
+      }
+      const { error } = await supabase.rpc('panic_wipe', { p_words: words });
+      if(error) throw error;
+      close();
+      await endScreen('panic', '🕊', 'Hər şey silindi',
+        'Hesabınız və sizə aid bütün məlumatlar silindi. Admin xəbərdar edildi.');
+    }catch(err){
+      console.error(err);
+      q('[data-e]').textContent = 'Alınmadı: ' + (err.message || err);
+      btn.disabled = false; btn.textContent = 'Göndər və hər şeyi sil';
+    }
+  };
+  document.body.append(wrap);
+  setTimeout(() => q('[data-w]').focus(), 30);
+}
+document.querySelectorAll('.panic-btn').forEach(b => b.onclick = openPanic);
 
 /* ===== SUPABASE ===== */
 if(!configured){
@@ -1165,15 +1329,25 @@ if(!configured){
     setTimeout(() => showAuth(session), 0)
   );
 
-  supabase.auth.getSession().then(({ data }) => showAuth(data.session));
+  watchSystem();
+  checkSos().catch(() => false).then(sos => {
+    if(!sos) supabase.auth.getSession().then(({ data }) => showAuth(data.session));
+  });
 }
 
 /* ===== SERVICE WORKER ===== */
 if('serviceWorker' in navigator){
-  window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloaded = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if(!hadController || reloaded) return;
+    reloaded = true; location.reload();   // yeni versiya gəldi — bir dəfə yenilə
   });
+  navigator.serviceWorker.register('/sw.js').then(r => r.update()).catch(() => {});
 }
+
+window.__appReady = true;
+document.querySelectorAll('.appver').forEach(e => { e.textContent = 'v5 ✓'; });
 </script>
 </body>
 </html>
