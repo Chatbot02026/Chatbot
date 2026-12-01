@@ -319,10 +319,19 @@ setTimeout(function(){
 let createClient, SUPABASE_URL, SUPABASE_ANON_KEY, E2E;
 try{ ({ createClient } = await import('https://esm.sh/@supabase/supabase-js@2')); }
 catch(e){ window.__fatal('Supabase kitabxanası yüklənmədi — internet bağlantısını yoxlayın.'); throw e; }
-try{ ({ SUPABASE_URL, SUPABASE_ANON_KEY } = await import('/supabase-config.js')); }
+async function tryImport(name, query = ''){
+  const dirs = ['/', '/js/', '/src/', '/scripts/', '/lib/', '/assets/', '/public/', './'];
+  let last;
+  for(const d of dirs){
+    try{ return await import(d + name + query); }catch(e){ last = e; }
+  }
+  throw last;
+}
+
+try{ ({ SUPABASE_URL, SUPABASE_ANON_KEY } = await tryImport('supabase-config.js')); }
 catch(e){ window.__fatal('supabase-config.js tapılmadı.'); throw e; }
-try{ E2E = await import('/e2e.js?v=5'); }
-catch(e){ window.__fatal('e2e.js tapılmadı — faylı GitHub-da supabase-config.js ilə eyni qovluğa yükləyin.'); throw e; }
+try{ E2E = await tryImport('e2e.js', '?v=5'); }
+catch(e){ window.__fatal('e2e.js tapılmadı. Fayl saytda açılmır.'); throw e; }
 
 const configured =
   !SUPABASE_URL.includes('YOUR_PROJECT') &&
