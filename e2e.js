@@ -136,6 +136,25 @@ export async function unwrap(priv, w) {
   return new Uint8Array(await C.decrypt({ name: 'AES-GCM', iv: unb64(w.iv) }, k, unb64(w.ct)));
 }
 
+/* ---------- istənilən məlumatı bir neçə alıcı üçün şifrələ (PDF, son sözlər) ---------- */
+export async function sealBytes(bytes, pubs) {           // pubs: [{user_id, public_key}]
+  const raw = newGroupKey(), iv = rnd(12);
+  const key = await C.importKey('raw', raw, 'AES-GCM', false, ['encrypt']);
+  const ct = await C.encrypt({ name: 'AES-GCM', iv }, key, bytes);
+  const keys = [];
+  for (const p of pubs || []) keys.push({ user_id: p.user_id, wrapped: await wrapFor(p.public_key, raw) });
+  return { box: { v: 1, iv: b64(iv), ct: b64(ct) }, keys };
+}
+export async function openBytes(box, keys, uid, priv) {
+  const k = (keys || []).find(x => x.user_id === uid);
+  if (!k) throw new Error('no_key');
+  const raw = await unwrap(priv, k.wrapped);
+  const key = await C.importKey('raw', raw, 'AES-GCM', false, ['decrypt']);
+  return new Uint8Array(await C.decrypt({ name: 'AES-GCM', iv: unb64(box.iv) }, key, unb64(box.ct)));
+}
+export const sealText = (text, pubs) => sealBytes(te.encode(text), pubs);
+export const openText = async (sealed, uid, priv) => td.decode(await openBytes(sealed.box, sealed.keys, uid, priv));
+
 /* ---------- açar dəsti: mesajları şifrələ / aç ---------- */
 export function keyring(sb, uid, priv) {
   const cache = new Map();
@@ -178,23 +197,6 @@ export function keyring(sb, uid, priv) {
       }
     }
   };
-}
-
-/* ---------- «Təhlükədəyəm»: son sözləri adminlərin açıq açarları üçün möhürlə ---------- */
-/* pubs: [{ user_id, public_key }] və ya birbaşa JWK siyahısı.
-   Nəticə: { v, iv, ct, keys:[{ user_id, w }] } — hər admin öz açarı ilə w-ni unwrap edib
-   ct-ni AES-GCM ilə aça bilər. */
-export async function sealText(text, pubs) {
-  const raw = rnd(32);
-  const key = await C.importKey('raw', raw, 'AES-GCM', false, ['encrypt']);
-  const iv = rnd(12);
-  const ct = await C.encrypt({ name: 'AES-GCM', iv }, key, te.encode(text));
-  const keys = [];
-  for (const p of pubs) {
-    const jwk = p.public_key || p;
-    keys.push({ user_id: p.user_id ?? null, w: await wrapFor(jwk, raw) });
-  }
-  return { v: 1, iv: b64(iv), ct: b64(ct), keys };
 }
 
 /* ---------- PIN pəncərəsi ---------- */
