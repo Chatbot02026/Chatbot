@@ -112,6 +112,21 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-conte
 @keyframes glow{50%{opacity:.35}}
 .pagebg canvas.rain{position:absolute;inset:0;width:100%;height:100%;opacity:.4}
 #net{display:none}
+/* giriş paneli: matrix üslubu (yaşıl işıq, şəffaf şüşə) */
+#login-screen,#login{--cyan:#00e676;--line:rgba(0,230,118,.22)}
+.login-card{position:relative;background:rgba(3,9,12,.74);border:1px solid rgba(0,230,118,.35);box-shadow:0 0 0 1px rgba(0,230,118,.06),0 0 44px rgba(0,230,118,.14),inset 0 0 34px rgba(0,230,118,.04);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);animation:loginIn .6s ease both}
+.login-card::before{content:'';position:absolute;left:28px;right:28px;top:-1px;height:2px;background:linear-gradient(90deg,transparent,#00e676,transparent)}
+.login-card .logo{background:linear-gradient(135deg,#00e676,#0a6b3f);color:#021a0e;box-shadow:0 0 18px rgba(0,230,118,.5)}
+.login-card h1{text-shadow:0 0 18px rgba(0,230,118,.35)}
+.login-card .field{background:rgba(2,8,10,.7);border-color:rgba(0,230,118,.3)}
+.login-card .field:focus{border-color:#00e676;box-shadow:0 0 0 3px rgba(0,230,118,.15)}
+.login-card .btn.primary{background:rgba(0,230,118,.14);border-color:rgba(0,230,118,.6);color:#00e676;font-weight:600;letter-spacing:.04em}
+.login-card .btn.primary:hover{background:rgba(0,230,118,.26);box-shadow:0 0 18px rgba(0,230,118,.25)}
+.login-card .btn.primary:disabled{box-shadow:none}
+.seg button.active{background:rgba(0,230,118,.14);color:#00e676;box-shadow:inset 0 -2px 0 #00e676}
+.pw-rules{background:rgba(0,230,118,.05)}
+@keyframes loginIn{from{opacity:0;transform:translateY(14px)}}
+@media(prefers-reduced-motion:reduce){.login-card{animation:none}}
 #tab-chat.glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(10,16,28,.28)}   /* arxa fon yazışmada kəskin görünsün */
 @media(max-width:720px){.pagebg{background-image:url(/chat-bg-m.webp);background-position:center}}
 @media(prefers-reduced-motion:reduce){.pagebg::after{animation:none}}
