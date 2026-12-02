@@ -1,5 +1,5 @@
-/* Qrup yazışması üçün arxa fon effekti: düşən yaşıl 0/1 rəqəmləri ("matrix yağışı").
-   .chatwrap elementinin içinə canvas qoyur. Yüngüldür: 30 kadr/san, yalnız görünəndə işləyir,
+/* Sayt arxa fonu üçün effekt: düşən yaşıl 0/1 rəqəmləri ("matrix yağışı").
+   .pagebg elementinin içinə canvas qoyur. Yüngüldür: 30 kadr/san, yalnız görünəndə işləyir,
    «animasiyanı azalt» seçilibsə yalnız bir statik kadr çəkir. */
 (function(){
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -62,7 +62,7 @@
     start();
   }
 
-  function init(){ document.querySelectorAll('.chatwrap').forEach(attach); }
+  function init(){ document.querySelectorAll('.pagebg').forEach(attach); }
   window.ChatFX = { attach, init };
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
