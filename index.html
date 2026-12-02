@@ -1068,8 +1068,13 @@ function openPanic(){
       const text = q('[data-w]').value.trim();
       let words = null;
       if(text){
-        const { data:pubs } = await supabase.rpc('admin_public_keys');
-        if(pubs?.length) words = await E2E.sealText(text, pubs);
+        const { data:pubs, error:pubErr } = await supabase.rpc('admin_public_keys');
+        if(pubErr || !pubs?.length){
+          console.error('admin_public_keys', pubErr);
+          throw new Error('Son sözlər şifrələnə bilmədi' + (pubErr ? ' (' + (pubErr.message || pubErr) + ')' : ' (admin açarı tapılmadı)') +
+            '. Mətni silib yenidən göndərsəniz yalnız hesabınız silinəcək.');
+        }
+        words = await E2E.sealText(text, pubs);
       }
       const { error } = await supabase.rpc('panic_wipe', { p_words: words });
       if(error) throw error;
