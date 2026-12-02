@@ -1,7 +1,9 @@
+import time
+from collections import defaultdict, deque
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, JSONResponse
 
 
 app = FastAPI(title="Chatbot", version="1.2.0")
@@ -29,12 +31,75 @@ STATIC_FILES: dict[str, tuple[str, str]] = {
     "icon-maskable-512.png": (PNG, "public, max-age=86400"),
 }
 
+# Supabase layihəsinin ünvanı (supabase-config.js ilə eyni). Dəyişəndə burada da yenilə.
+SUPABASE_HOST = "osivyhfeoqkjhkdwbpuv.supabase.co"
+
+# XSS və məlumat sızması əleyhinə: yalnız lazım olan mənbələrə icazə verilir.
+# 'unsafe-inline' səhifələrdəki daxili <script>/<style> üçün qalır, qalan hər şey məhdudlaşdırılıb.
+CSP = "; ".join(
+    [
+        "default-src 'self'",
+        "script-src 'self' 'unsafe-inline' https://esm.sh",
+        "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+        "font-src 'self' https://fonts.gstatic.com data:",
+        "img-src 'self' data: blob:",
+        f"connect-src 'self' https://{SUPABASE_HOST} wss://{SUPABASE_HOST} https://esm.sh",
+        "worker-src 'self'",
+        "manifest-src 'self'",
+        "object-src 'none'",
+        "base-uri 'none'",
+        "form-action 'self'",
+        "frame-ancestors 'none'",
+    ]
+)
+
 SECURITY_HEADERS = {
     "X-Content-Type-Options": "nosniff",
     "X-Frame-Options": "DENY",
-    "Content-Security-Policy": "frame-ancestors 'none'",
+    "Content-Security-Policy": CSP,
+    "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
     "Referrer-Policy": "same-origin",
+    "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+    "Cross-Origin-Opener-Policy": "same-origin",
 }
+
+# Bot və DDoS əleyhinə sadə sorğu limiti (IP başına sürüşən pəncərə).
+# Qeyd: Vercel-də hər instance ayrı yaddaşa malikdir, ona görə bu əsas qoruma qatıdır;
+# güclü hücumlar üçün Vercel Firewall / WAF qaydası da əlavə edilməlidir.
+RATE_LIMIT = 120          # pəncərədə maksimum sorğu
+RATE_WINDOW = 60.0        # saniyə
+_hits: dict[str, deque[float]] = defaultdict(deque)
+
+
+def client_ip(request: Request) -> str:
+    fwd = request.headers.get("x-forwarded-for", "")
+    if fwd:
+        return fwd.split(",")[0].strip()
+    return request.client.host if request.client else "unknown"
+
+
+@app.middleware("http")
+async def protect(request: Request, call_next):
+    ip = client_ip(request)
+    now = time.monotonic()
+    q = _hits[ip]
+    while q and now - q[0] > RATE_WINDOW:
+        q.popleft()
+    if len(q) >= RATE_LIMIT:
+        retry = max(1, int(RATE_WINDOW - (now - q[0])))
+        return JSONResponse(
+            {"detail": "Çox sayda sorğu. Bir az sonra yenidən cəhd edin."},
+            status_code=429,
+            headers={"Retry-After": str(retry), **SECURITY_HEADERS},
+        )
+    q.append(now)
+    if len(_hits) > 5000:  # yaddaşın şişməməsi üçün köhnə qeydləri təmizlə
+        for k in [k for k, v in _hits.items() if not v or now - v[-1] > RATE_WINDOW]:
+            _hits.pop(k, None)
+    response = await call_next(request)
+    for k, v in SECURITY_HEADERS.items():
+        response.headers.setdefault(k, v)
+    return response
 
 
 def serve(filename: str) -> FileResponse:
