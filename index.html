@@ -104,13 +104,18 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-conte
 .secure::before{content:"● "}
 .row{display:flex;gap:10px}
 .row .field{flex:1;min-width:0;width:auto}
-.chat{display:grid;gap:10px;height:clamp(260px,46vh,440px);overflow:auto;padding:14px;border:1px solid var(--line);border-radius:var(--r-md);background:rgba(5,7,13,.45);align-content:start;margin:14px 0}
+/* WhatsApp üslubu */
+.chat{display:flex;flex-direction:column;gap:3px;height:clamp(300px,58vh,560px);overflow:auto;padding:14px 12px 18px;border:1px solid var(--line);border-radius:var(--r-md);background:#0b141a;margin:14px 0;overscroll-behavior:contain}
 .empty{border:1px dashed var(--line);border-radius:var(--r-md);padding:28px;text-align:center;color:var(--muted)}
-.msg{max-width:78%;padding:9px 13px;border-radius:14px;font-size:14px;overflow-wrap:anywhere}
-.msg.me{justify-self:end;background:rgba(76,201,240,.18);border:1px solid rgba(76,201,240,.4)}
-.msg.them{background:rgba(255,255,255,.06);border:1px solid var(--line)}
-.msg small{display:block;color:var(--muted);font-size:11px}
-.msg .t{text-align:right;font-size:10px;margin-top:4px}
+.chat .empty{margin:auto}
+.msg{position:relative;max-width:78%;padding:6px 9px 4px 10px;border-radius:8px;font-size:14px;line-height:1.4;color:#e9edef;overflow-wrap:anywhere;box-shadow:0 1px .5px rgba(0,0,0,.35)}
+.msg.me{align-self:flex-end;background:#005c4b;border-top-right-radius:0}
+.msg.them{align-self:flex-start;background:#202c33;border-top-left-radius:0}
+.msg small{display:block;color:#53bdeb;font-size:12px;font-weight:600;margin-bottom:1px}
+.msg.me small{display:none}
+.msg .t{text-align:right;color:rgba(233,237,239,.6);font-size:10.5px;font-weight:400;margin-top:1px}
+.day{align-self:center;margin:10px 0 6px;padding:4px 12px;border-radius:8px;background:#182229;color:#8696a0;font-size:12px;box-shadow:0 1px .5px rgba(0,0,0,.35)}
+@media(max-width:600px){.msg{max-width:88%}}
 .note{margin-top:16px;padding:10px 14px;border-radius:var(--r-md);background:rgba(61,220,151,.07);border:1px solid rgba(61,220,151,.25);color:var(--ok);font-size:12px;text-align:center}
 .feed{padding:20px;border-radius:var(--r-lg);align-self:start}
 .feed h2{font-size:15px;margin-bottom:14px}
@@ -945,10 +950,26 @@ function appendMessage(m){
 
   $('#messages .empty')?.remove();
 
+  // gün dəyişəndə WhatsApp kimi tarix ayırıcısı: «Bugün», «Dünən» və ya tam tarix
+  const when = new Date(m.created_at);
+  const dkey = when.getFullYear() + '-' + (when.getMonth() + 1) + '-' + when.getDate();
+  const lastEl = $('#messages').lastElementChild;
+  if(!lastEl || lastEl.dataset.day !== dkey){
+    const now = new Date(), yest = new Date(now); yest.setDate(now.getDate() - 1);
+    const k = d => d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate();
+    const sep = document.createElement('div');
+    sep.className = 'day';
+    sep.dataset.day = dkey;
+    sep.textContent = dkey === k(now) ? 'Bugün' : dkey === k(yest) ? 'Dünən'
+      : when.toLocaleDateString('az-AZ', { day:'numeric', month:'long', year:'numeric' });
+    $('#messages').append(sep);
+  }
+
   const own = m.user_id === user?.id;
   const row = document.createElement('div');
   row.className = 'msg ' + (own ? 'me' : 'them');
   row.dataset.message = m.id;
+  row.dataset.day = dkey;
 
   const who = document.createElement('small');
   who.textContent = own ? 'Siz' : 'Qrup üzvü';

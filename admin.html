@@ -142,14 +142,32 @@ main.wide .feed{display:none}
 .chathead b{display:block;font-weight:600}
 .chathead small{color:var(--muted);font-size:12px}
 .chathead .code{font:500 12px 'JetBrains Mono',monospace;color:var(--amber)}
-.chat{flex:1;overflow:auto;padding:18px 16px;display:flex;flex-direction:column;gap:10px}
-.msg{max-width:75%;padding:9px 13px 7px;border-radius:14px;font-size:14px;word-wrap:break-word}
-.msg.me{align-self:flex-end;background:rgba(76,201,240,.16);border:1px solid rgba(76,201,240,.4);border-bottom-right-radius:4px}
-.msg.them{align-self:flex-start;background:rgba(255,255,255,.06);border:1px solid var(--line);border-bottom-left-radius:4px}
-.msg .who{display:block;font-size:11px;font-weight:600;margin-bottom:2px}
-.msg time{display:block;text-align:right;font-size:10px;color:var(--muted);margin-top:3px}
+/* WhatsApp üslubu */
+.chat{flex:1;overflow:auto;padding:14px 14px 18px;display:flex;flex-direction:column;gap:3px;background:#0b141a}
+.msg{position:relative;max-width:75%;padding:6px 9px 4px 10px;border-radius:8px;font-size:14px;line-height:1.4;color:#e9edef;overflow-wrap:anywhere;box-shadow:0 1px .5px rgba(0,0,0,.35)}
+.msg.me{align-self:flex-end;background:#005c4b;border-top-right-radius:0}
+.msg.them{align-self:flex-start;background:#202c33;border-top-left-radius:0}
+.msg .who{display:block;font-size:12px;font-weight:600;margin-bottom:1px}
+.msg time{display:block;text-align:right;font-size:10.5px;color:rgba(233,237,239,.6);margin-top:1px}
+.day{align-self:center;margin:10px 0 6px;padding:4px 12px;border-radius:8px;background:#182229;color:#8696a0;font-size:12px;box-shadow:0 1px .5px rgba(0,0,0,.35)}
 .composer{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
 .composer .field{padding:10px 14px}
+
+/* ===== Bütün iştirakçılar ===== */
+.pgroup{border:1px solid var(--line);border-radius:var(--r-md);background:rgba(5,7,13,.5);overflow:hidden}
+.pgroup+.pgroup{margin-top:12px}
+.phead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);background:rgba(255,255,255,.03)}
+.phead h3{font-size:15px;font-weight:600}
+.phead small{color:var(--muted);font-size:12px}
+.prow{display:flex;align-items:center;gap:12px;padding:10px 16px;flex-wrap:wrap}
+.prow+.prow{border-top:1px solid rgba(130,180,255,.08)}
+.prow .info{flex:1;min-width:150px}
+.prow .info b{display:block;font-weight:500;font-size:14px;overflow-wrap:anywhere}
+.prow .info small{color:var(--muted);font-size:12px}
+.tag.amber{color:var(--amber);border-color:rgba(255,183,3,.45);background:rgba(255,183,3,.08)}
+.pnone{padding:14px 16px;color:var(--muted);font-size:13px}
+.saved{margin-top:28px}
+.saved .subh{margin-bottom:10px}
 
 /* fəaliyyət */
 .feed{padding:20px;border-radius:var(--r-lg);align-self:start}
@@ -235,6 +253,7 @@ main.wide .feed{display:none}
 
   <nav class="glass" role="tablist" aria-label="Bölmələr">
     <button role="tab" data-tab="groups" aria-selected="true"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2.2.6 3.5 2.4 3.5 5.5"/></svg>Qruplar</button>
+    <button role="tab" data-tab="people" aria-selected="false"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2.2.6 3.5 2.4 3.5 5.5"/></svg>Bütün iştirakçılar</button>
     <button role="tab" data-tab="requests" aria-selected="false"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-6 6c0 5-2 6-2 7h16c0-1-2-2-2-7a6 6 0 0 0-6-6zM10 20a2 2 0 0 0 4 0"/></svg>Qoşulma sorğuları<span class="count" id="reqCount" hidden></span></button>
     <button role="tab" data-tab="messages" aria-selected="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Mesajlar</button>
     <button role="tab" data-tab="pdf" aria-selected="false"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h4"/></svg>All PDF<span class="count" id="pdfCount" hidden></span></button>
@@ -262,6 +281,21 @@ main.wide .feed{display:none}
         <label class="search"><svg class="i s" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" id="gsearch" placeholder="Qrup axtar..." aria-label="Qrup axtar"></label>
       </div>
       <div class="grid" id="groupList"></div>
+    </section>
+
+    <!-- BÜTÜN İŞTİRAKÇILAR -->
+    <section class="panel glass" id="tab-people" hidden>
+      <h2>Bütün iştirakçılar</h2>
+      <p class="sub">Hər qrupun üzvləri, qoşulma statusu və tarixi. Çıxarılan şəxslər aşağıdakı «Saxlanılanlar» bölməsində qalır və lazım olsa geri qaytarıla bilər.</p>
+      <div class="toolbar" style="margin-top:0">
+        <h3 id="pTitle"></h3>
+        <label class="search"><svg class="i s" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" id="psearch" placeholder="Şəxs və ya qrup axtar..." aria-label="İştirakçı axtar"></label>
+      </div>
+      <div id="peopleList"></div>
+      <div class="saved">
+        <h3 class="subh">Saxlanılanlar (çıxarılanlar) <span id="remN"></span></h3>
+        <div class="reqs" id="removedList"></div>
+      </div>
     </section>
 
     <!-- SORĞULAR -->
@@ -325,6 +359,7 @@ const ts=s=>new Date(s).getTime();
 
 /* yaddaş keşi (hər yükləmədə serverdən yenilənir) */
 let G=[], R=[], A=[], L=[], sosOn=false;
+let P={members:[],reqs:[],removed:[]}, peopleSql=false, pquery='';
 const THREAT_MIN=10;   // təhlükə sayğacı (dəqiqə)
 const findG=id=>G.find(g=>g.id===id);
 /* "Son fəaliyyət" yalnız bu brauzerdə saxlanır */
@@ -504,6 +539,53 @@ const api={
     log(`«${g?g.name:'?'}» qrupu silindi`,'pink');
   },
 
+  /* bütün iştirakçılar: üzvlər, status, çıxarılanlar */
+  async loadPeople(){
+    const [gm,jr,ap,rm]=await Promise.all([
+      sb.from('group_members').select('group_id,user_id,joined_at'),
+      sb.from('join_requests').select('group_id,user_id,user_email,status,created_at').order('created_at',{ascending:false}),
+      sb.from('account_approvals').select('user_id,email'),
+      sb.from('removed_members').select('id,group_id,group_name,user_id,email,joined_at,removed_at').order('removed_at',{ascending:false})
+    ]);
+    if(gm.error)fail('İştirakçılar yüklənmədi',gm.error);
+    peopleSql=!!rm.error;   // cədvəl hələ yaradılmayıbsa SQL xəbərdarlığı göstərilir
+    if(rm.error)console.warn('removed_members yoxdur:',rm.error.message);
+    const mail={};
+    for(const x of ap.data||[])if(x.email)mail[x.user_id]=x.email;
+    for(const x of jr.data||[])if(x.user_email&&!mail[x.user_id])mail[x.user_id]=x.user_email;
+    const members=(gm.data||[]).map(m=>({gid:m.group_id,uid:m.user_id,email:mail[m.user_id]||'(email tapılmadı)',joined:m.joined_at?ts(m.joined_at):0}));
+    const have=new Set(members.map(m=>m.gid+'|'+m.uid));
+    const seen=new Set();
+    const reqs=[];
+    for(const r of jr.data||[]){          // ən yeni sorğu üstə gəlir; hər şəxs/qrup üçün yalnız biri
+      const k=r.group_id+'|'+r.user_id;
+      if(have.has(k)||seen.has(k)||r.status==='approved')continue;
+      seen.add(k);
+      reqs.push({gid:r.group_id,uid:r.user_id,email:r.user_email||mail[r.user_id]||'(email yoxdur)',status:r.status,time:ts(r.created_at)});
+    }
+    const removed=(rm.data||[]).map(x=>({id:x.id,gid:x.group_id,gname:x.group_name||'?',uid:x.user_id,email:x.email||'(email yoxdur)',joined:x.joined_at?ts(x.joined_at):0,removed:ts(x.removed_at)}));
+    P={members,reqs,removed};
+    return P;
+  },
+  async removeMember(gid,uid,email){
+    const g=findG(gid);
+    const {error}=await sb.rpc('admin_remove_member',{p_group:gid,p_user:uid});
+    if(error)throw error;
+    log(`${email} «${g?g.name:'?'}» qrupundan çıxarıldı (saxlanıldı)`,'amber');
+    broadcast();
+  },
+  async restoreMember(id){
+    const x=P.removed.find(r=>r.id===id);
+    const {error}=await sb.rpc('admin_restore_member',{p_id:id});
+    if(error)throw error;
+    log(`${x?x.email:'?'} «${x?x.gname:'?'}» qrupuna geri qaytarıldı`,'ok');
+    broadcast();
+  },
+  async forgetRemoved(id){
+    const {error}=await sb.from('removed_members').delete().eq('id',id);
+    if(error)throw error;
+  },
+
   /* qoşulma sorğuları */
   async loadRequests(){
     const {data,error}=await sb.from('join_requests').select('id,user_email,group_id,created_at').eq('status','pending').order('created_at',{ascending:false});
@@ -544,6 +626,14 @@ function ago(t){const s=Math.floor((now()-t)/1000);
   if(s<60)return 'indicə'; if(s<3600)return Math.floor(s/60)+' dəq əvvəl';
   if(s<86400)return Math.floor(s/3600)+' saat əvvəl'; return Math.floor(s/86400)+' gün əvvəl';}
 const hm=t=>new Date(t).toLocaleTimeString('az',{hour:'2-digit',minute:'2-digit'});
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
+function dayLabel(t){
+  const n=new Date(),y=new Date(n);y.setDate(n.getDate()-1);
+  if(dayKey(t)===dayKey(n))return 'Bugün';
+  if(dayKey(t)===dayKey(y))return 'Dünən';
+  return new Date(t).toLocaleDateString('az',{day:'numeric',month:'long',year:'numeric'});
+}
+const dt=t=>t?new Date(t).toLocaleString('az',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}):'—';
 const I={
   users:'<svg class="i s" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6"/></svg>',
   msg:'<svg class="i s" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>',
@@ -587,7 +677,7 @@ api.restore().then(u=>{if(u)enter(u);}).catch(x=>{
 /* ===== bölmələr ===== */
 function showTab(name){
   document.querySelectorAll('nav [role=tab]').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===name));
-  ['groups','requests','messages','pdf','alerts'].forEach(n=>$('#tab-'+n).hidden=n!==name);
+  ['groups','people','requests','messages','pdf','alerts'].forEach(n=>$('#tab-'+n).hidden=n!==name);
   if(name==='alerts'){alertSeen=now();try{localStorage.setItem('chatbot_alerts_seen',alertSeen);}catch(e){}renderStats();}
   $('#main').classList.toggle('wide',name==='messages');
   if(name==='messages')renderChat();
@@ -658,6 +748,67 @@ $('#groupList').addEventListener('click',async e=>{
   refresh();
 });
 
+/* ===== BÜTÜN İŞTİRAKÇILAR ===== */
+function renderPeople(){
+  const q=pquery.trim().toLowerCase();
+  const total=P.members.length;
+  $('#pTitle').textContent=`Bütün iştirakçılar · ${total}`;
+  const warn=peopleSql?`<div class="empty" style="margin-bottom:14px;border-color:rgba(255,183,3,.5);color:var(--amber)">«Saxlanılanlar» üçün Supabase SQL Editor-də <b>supabase/removed_members.sql</b> faylını bir dəfə işə salın. Ondan sonra «Çıxart» düyməsi işləyəcək.</div>`:'';
+  const cards=G.map(g=>{
+    const mem=P.members.filter(m=>m.gid===g.id);
+    const req=P.reqs.filter(r=>r.gid===g.id);
+    const gHit=g.name.toLowerCase().includes(q);
+    const memF=mem.filter(m=>gHit||m.email.toLowerCase().includes(q));
+    const reqF=req.filter(r=>gHit||r.email.toLowerCase().includes(q));
+    if(q&&!memF.length&&!reqF.length)return '';
+    const rows=[
+      ...memF.sort((a,b)=>a.joined-b.joined).map(m=>`
+        <div class="prow">${av(m.email)}
+          <div class="info"><b>${esc(m.email)}</b><small>Sorğusu qəbul edilib · ${dt(m.joined)}</small></div>
+          <span class="tag green">Qəbul edilib</span>
+          <button class="btn sm danger" data-rm="${m.gid}|${m.uid}" data-em="${esc(m.email)}">${I.x}Çıxart</button>
+        </div>`),
+      ...reqF.map(r=>`
+        <div class="prow">${av(r.email)}
+          <div class="info"><b>${esc(r.email)}</b><small>Sorğu göndərilib · ${dt(r.time)}</small></div>
+          ${r.status==='pending'?'<span class="tag amber">Gözləyir</span>':'<span class="tag red">Rədd edilib</span>'}
+        </div>`)
+    ].join('');
+    return `<article class="pgroup">
+      <div class="phead"><div><h3>${esc(g.name)}</h3><small>${mem.length} üzv${req.filter(r=>r.status==='pending').length?` · ${req.filter(r=>r.status==='pending').length} gözləyir`:''}</small></div></div>
+      ${rows||'<div class="pnone">Bu qrupda hələ iştirakçı yoxdur.</div>'}
+    </article>`;
+  }).join('');
+  $('#peopleList').innerHTML=warn+(cards||`<div class="empty">${I.users}${q?`«${esc(pquery)}» üzrə nəticə tapılmadı.`:'Hələ qrup və iştirakçı yoxdur.'}</div>`);
+
+  const rem=P.removed.filter(x=>!q||x.email.toLowerCase().includes(q)||x.gname.toLowerCase().includes(q));
+  $('#remN').textContent=P.removed.length?`· ${P.removed.length}`:'';
+  $('#removedList').innerHTML=rem.length?rem.map(x=>`
+    <article class="req">${av(x.email,'lg')}
+      <div class="req-info"><b>${esc(x.email)}</b><small><em>«${esc(x.gname)}»</em> qrupundan çıxarılıb · ${dt(x.removed)}${x.joined?` · qoşulmuşdu: ${dt(x.joined)}`:''}</small></div>
+      <div class="actions"><button class="btn sm primary" data-back="${x.id}">${I.check}Geri qaytar</button><button class="btn sm danger" data-forget="${x.id}" aria-label="Siyahıdan sil">${I.trash}</button></div>
+    </article>`).join('')
+    :`<div class="empty">${I.users}Çıxarılmış şəxs yoxdur.</div>`;
+}
+$('#psearch').addEventListener('input',e=>{pquery=e.target.value;renderPeople();});
+$('#peopleList').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-rm]');if(!b)return;
+  const [gid,uid]=b.dataset.rm.split('|'),g=findG(gid);
+  if(!confirm(`${b.dataset.em} «${g?g.name:'?'}» qrupundan çıxarılsın?\n\nŞəxs «Saxlanılanlar» bölməsində qalacaq, istəsəniz geri qaytara bilərsiniz.`))return;
+  b.disabled=true;
+  try{await api.removeMember(gid,uid,b.dataset.em);toast('Qrupdan çıxarıldı və saxlanıldı');}
+  catch(x){fail('Çıxarılmadı',x);}
+  refresh();
+});
+$('#removedList').addEventListener('click',async e=>{
+  const t=e.target.closest('button');if(!t)return;
+  try{
+    if(t.dataset.back){await api.restoreMember(t.dataset.back);toast('Qrupa geri qaytarıldı');}
+    if(t.dataset.forget){if(!confirm('Bu şəxs «Saxlanılanlar» siyahısından həmişəlik silinsin?'))return;await api.forgetRemoved(t.dataset.forget);toast('Siyahıdan silindi');}
+  }catch(x){fail('Alınmadı',x);}
+  refresh();
+});
+
 /* ===== HESAB TƏSDİQİ ===== */
 let accCount=0;
 async function renderAccounts(){
@@ -724,7 +875,12 @@ async function renderChat(){
   if(!g){$('#chathead').innerHTML='<b>Qrup seçilməyib</b>';$('#chat').innerHTML=`<div class="empty" style="margin:auto">${I.grp}Əvvəlcə «Qruplar» bölməsində qrup yaradın.</div>`;return;}
   $('#chathead').innerHTML=`<div class="l">${av(g.name)}<div><b>${esc(g.name)}</b><small>${g.members.length} üzv${g.threat?' · <span style="color:var(--pink)">təhlükə</span>':''}</small></div></div><span class="code">🔒 Şifrəli · Kod: ${esc(g.code)}</span>`;
   const ms=await api.listMessages(curGroup);
-  $('#chat').innerHTML=ms.length?ms.map(m=>`<div class="msg ${m.me?'me':'them'}"${m.locked?' style="opacity:.6;font-style:italic"':''}>${m.me?'':`<span class="who" style="color:${colorOf(m.who)}">${esc(m.who)}</span>`}${esc(m.text)}${m.time?`<time>${hm(m.time)}</time>`:''}</div>`).join('')
+  let prevDay='';
+  $('#chat').innerHTML=ms.length?ms.map(m=>{
+    let sep='';
+    if(m.time&&dayKey(m.time)!==prevDay){prevDay=dayKey(m.time);sep=`<div class="day">${esc(dayLabel(m.time))}</div>`;}
+    return sep+`<div class="msg ${m.me?'me':'them'}"${m.locked?' style="opacity:.6;font-style:italic"':''}>${m.me?'':`<span class="who" style="color:${colorOf(m.who)}">${esc(m.who)}</span>`}${esc(m.text)}${m.time?`<time>${hm(m.time)}</time>`:''}</div>`;
+  }).join('')
     :`<div class="empty" style="margin:auto;border:0">${I.msg}Bu qrupda hələ mesaj yoxdur. İlk mesajı siz yazın.</div>`;
   $('#chat').scrollTop=$('#chat').scrollHeight;
 }
@@ -752,7 +908,8 @@ async function refresh(){
   try{
     await Promise.all([api.loadGroups(),api.loadRequests(),api.loadArchives(),api.loadAlerts(),api.loadStatus()]);
     if(await api.syncKeys())await api.loadGroups();
-    renderGroups();renderReq();renderFeed();renderArchives();renderAlerts();
+    try{await api.loadPeople();}catch(x){console.error(x);}
+    renderGroups();renderReq();renderFeed();renderArchives();renderAlerts();renderPeople();
     if(!$('#tab-messages').hidden)await renderChat();
     await renderAccounts();
   }finally{busy=false;if(again){again=false;refresh();}}
