@@ -27,7 +27,7 @@ Bu faylları GitHub repository-nin əsas qovluğuna yerləşdir:
 
 GitHub repository-ni Vercel-ə bağla və Root Directory-ni repository-nin əsas qovluğu (`.`) seç. `Framework Preset` `FastAPI` olmalıdır. Build command və output directory təyin etməyə ehtiyac yoxdur. `main.py`, `requirements.txt`, `pyproject.toml`, `vercel.json`, HTML faylları və `supabase/` qovluğunun hamısının repository-nin əsas qovluğunda olduğunu yoxla, sonra ən son commit-dən yenidən deploy et.
 
-Vercel алдааны шалгалт: `https://ТАНЫ-ДОМЕН/api/health` нь `{"status":"ok","service":"Chatbot"}` буцаана.
+Vercel yoxlaması: `https://SİZİN-DOMEN/api/health` ünvanı `{"status":"ok","service":"Chatbot"}` qaytarmalıdır.
 
 ## Lokal işə salmaq
 
@@ -38,6 +38,6 @@ uvicorn main:app --reload
 
 Lokal saytın əsas ünvanı `http://127.0.0.1:8000`, admin panelin ünvanı `http://127.0.0.1:8000/admin.html` olacaq.
 
-## Хамрах хүрээ ба хамгаалалт
+## Əhatə dairəsi və qorunma
 
-Email/пароль бүртгэл, бүлэг үүсгэх ба invite code-оор нэгдэх, бодит цагийн мессеж, админы код солих/бүлэг устгах болон private PDF upload/delete нь Supabase schema-тай холбогдоно. Мессежүүд TLS ба RLS хамгаалалттай; end-to-end encryption хийгдээгүй.
+E-poçt/şifrə ilə qeydiyyat, qrup yaratmaq və qrup kodu ilə qoşulmaq, real vaxtda mesajlaşma, admin tərəfindən kodun dəyişdirilməsi/qrupun silinməsi və şifrələnmiş PDF arxivi Supabase sxemi ilə işləyir. Mesajlar uçdan-uca şifrələnir (`e2e.js`): hər istifadəçinin açar cütü brauzerdə yaranır, gizli açar PIN ilə qorunur, hər qrupun ayrıca AES-256-GCM açarı var. Bazaya yalnız şifrəli mətn yazılır; girişi həmçinin TLS və RLS qaydaları məhdudlaşdırır.
