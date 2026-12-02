@@ -23,7 +23,6 @@ STATIC_FILES: dict[str, tuple[str, str]] = {
     "e2e.js": (JS, "no-cache"),
     "sw.js": (JS, "no-cache"),
     "chatfx.js": (JS, "no-cache"),
-    "chat-bg.webp": (WEBP, "public, max-age=86400"),
     "manifest.json": (MANIFEST, "no-cache"),
     "icon-192.png": (PNG, "public, max-age=86400"),
     "icon-512.png": (PNG, "public, max-age=86400"),
