@@ -11,6 +11,7 @@ HTML = "text/html; charset=utf-8"
 JS = "text/javascript; charset=utf-8"
 MANIFEST = "application/manifest+json; charset=utf-8"
 PNG = "image/png"
+WEBP = "image/webp"
 
 # Yalnız bu fayllar açıq verilir (main.py, schema.sql və s. kənardan oxuna bilməz).
 STATIC_FILES: dict[str, tuple[str, str]] = {
@@ -19,6 +20,9 @@ STATIC_FILES: dict[str, tuple[str, str]] = {
     "supabase-config.js": (JS, "no-cache"),
     "e2e.js": (JS, "no-cache"),
     "sw.js": (JS, "no-cache"),
+    "chatfx.js": (JS, "no-cache"),
+    "chat-bg.webp": (WEBP, "public, max-age=86400"),
+    "chat-bg-m.webp": (WEBP, "public, max-age=86400"),
     "manifest.json": (MANIFEST, "no-cache"),
     "icon-192.png": (PNG, "public, max-age=86400"),
     "icon-512.png": (PNG, "public, max-age=86400"),

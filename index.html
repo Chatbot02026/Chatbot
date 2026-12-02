@@ -105,7 +105,14 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-conte
 .row{display:flex;gap:10px}
 .row .field{flex:1;min-width:0;width:auto}
 /* WhatsApp üslubu */
-.chat{display:flex;flex-direction:column;gap:3px;height:clamp(300px,58vh,560px);overflow:auto;padding:14px 12px 18px;border:1px solid var(--line);border-radius:var(--r-md);background:#0b141a;margin:14px 0;overscroll-behavior:contain}
+.chatwrap{position:relative;margin:14px 0;border:1px solid var(--line);border-radius:var(--r-md);overflow:hidden;background:#05090d url(/chat-bg.webp) 72% center/cover no-repeat}
+.chatwrap::before{content:'';position:absolute;inset:0;background:linear-gradient(rgba(3,8,12,.55),rgba(3,8,12,.74));pointer-events:none}
+.chatwrap::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 85% 55%,rgba(0,230,118,.16),transparent 60%);animation:glow 6s ease-in-out infinite}
+@keyframes glow{50%{opacity:.35}}
+.chatwrap canvas.rain{position:absolute;inset:0;width:100%;height:100%;opacity:.4;pointer-events:none}
+@media(max-width:600px){.chatwrap{background-image:url(/chat-bg-m.webp);background-position:center}}
+@media(prefers-reduced-motion:reduce){.chatwrap::after{animation:none}}
+.chat{position:relative;z-index:1;display:flex;flex-direction:column;gap:3px;height:clamp(300px,58vh,560px);overflow:auto;padding:14px 12px 18px;overscroll-behavior:contain}
 .empty{border:1px dashed var(--line);border-radius:var(--r-md);padding:28px;text-align:center;color:var(--muted)}
 .chat .empty{margin:auto}
 .msg{position:relative;max-width:78%;padding:6px 9px 4px 10px;border-radius:8px;font-size:14px;line-height:1.4;color:#e9edef;overflow-wrap:anywhere;box-shadow:0 1px .5px rgba(0,0,0,.35)}
@@ -272,7 +279,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-conte
         <button class="btn" id="act-msgs" type="button">Yenilə</button>
       </div>
 
-      <div id="messages" class="chat"><div class="empty">Mesajları görmək üçün qrup seçin.</div></div>
+      <div class="chatwrap"><div id="messages" class="chat"><div class="empty">Mesajları görmək üçün qrup seçin.</div></div></div>
 
       <form id="message-form" class="row">
         <input class="field" id="message" maxlength="4000" autocomplete="off" placeholder="Mesaj yazın..." required>
@@ -297,6 +304,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-conte
 
 <div id="toast" class="glass" role="status"></div>
 
+<script src="/chatfx.js" defer></script>
 <script>
 /* Səhifə skripti yüklənməsə və ya xəta versə — telefonda da görünsün */
 window.__fatal = function(msg){

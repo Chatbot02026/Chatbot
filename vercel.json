@@ -3,7 +3,7 @@
   "framework": "fastapi",
   "functions": {
     "main.py": {
-      "includeFiles": "*.{html,js,json,png}"
+      "includeFiles": "*.{html,js,json,png,webp}"
     }
   }
 }
