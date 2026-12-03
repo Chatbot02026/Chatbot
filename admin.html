@@ -280,6 +280,7 @@ main.wide .feed{display:none}
   <nav class="glass" role="tablist" aria-label="Bölmələr">
     <button role="tab" data-tab="groups" aria-selected="true"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2.2.6 3.5 2.4 3.5 5.5"/></svg>Qruplar</button>
     <button role="tab" data-tab="people" aria-selected="false"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2.2.6 3.5 2.4 3.5 5.5"/></svg>Bütün iştirakçılar</button>
+    <button role="tab" data-tab="profiles" aria-selected="false"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="2.5"/><path d="M7.5 17c.6-2 2.4-3 4.5-3s3.9 1 4.5 3"/></svg>İştirakçıların məlumatları</button>
     <button role="tab" data-tab="requests" aria-selected="false"><svg class="i" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0-6 6c0 5-2 6-2 7h16c0-1-2-2-2-7a6 6 0 0 0-6-6zM10 20a2 2 0 0 0 4 0"/></svg>Qoşulma sorğuları<span class="count" id="reqCount" hidden></span></button>
     <button role="tab" data-tab="messages" aria-selected="false"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Mesajlar</button>
     <button role="tab" data-tab="pdf" aria-selected="false"><svg class="i" viewBox="0 0 24 24"><path d="M14 3H6v18h12V7z"/><path d="M14 3v4h4M9 13h6M9 17h4"/></svg>All PDF<span class="count" id="pdfCount" hidden></span></button>
@@ -322,6 +323,17 @@ main.wide .feed{display:none}
         <h3 class="subh">Saxlanılanlar (çıxarılanlar) <span id="remN"></span></h3>
         <div class="reqs" id="removedList"></div>
       </div>
+    </section>
+
+    <!-- İŞTİRAKÇILARIN MƏLUMATLARI -->
+    <section class="panel glass" id="tab-profiles" hidden>
+      <h2>İştirakçıların məlumatları</h2>
+      <p class="sub">İstifadəçilərin «Məlumatlarım» bölməsində yazdığı ad, soyad, telefon və əlavə məlumat. Qrupda mesajların üstündə məhz bu ad görünür.</p>
+      <div class="toolbar" style="margin-top:0">
+        <h3 id="prTitle"></h3>
+        <label class="search"><svg class="i s" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input class="field" id="prsearch" placeholder="Ad, telefon, e-poçt, qrup axtar..." aria-label="Məlumat axtar"></label>
+      </div>
+      <div class="reqs" id="profList"></div>
     </section>
 
     <!-- SORĞULAR -->
@@ -387,6 +399,7 @@ const ts=s=>new Date(s).getTime();
 /* yaddaş keşi (hər yükləmədə serverdən yenilənir) */
 let G=[], R=[], A=[], L=[], sosOn=false;
 let P={members:[],reqs:[],removed:[]}, peopleSql=false, pquery='';
+let PR={byUid:{},accounts:[],noTable:false}, NM={}, prquery='';   // iştirakçıların məlumatları; NM: user_id -> «Ad Soyad»
 const THREAT_MIN=10;   // təhlükə sayğacı (dəqiqə)
 const findG=id=>G.find(g=>g.id===id);
 /* "Son fəaliyyət" yalnız bu brauzerdə saxlanır */
@@ -566,6 +579,22 @@ const api={
     log(`«${g?g.name:'?'}» qrupu silindi`,'pink');
   },
 
+  /* iştirakçıların məlumatları (ad, soyad, telefon, əlavə məlumat) */
+  async loadProfiles(){
+    const [pr,ac]=await Promise.all([
+      sb.from('profiles').select('user_id,first_name,last_name,phone,extra,updated_at'),
+      sb.from('account_approvals').select('user_id,email,status,created_at').order('created_at',{ascending:false})
+    ]);
+    PR.noTable=!!pr.error;   // cədvəl hələ yaradılmayıbsa SQL xəbərdarlığı göstərilir
+    if(pr.error)console.warn('profiles yoxdur:',pr.error.message);
+    PR.byUid={};NM={};
+    for(const r of pr.data||[]){
+      PR.byUid[r.user_id]={first:r.first_name,last:r.last_name,phone:r.phone,extra:r.extra||'',updated:r.updated_at?ts(r.updated_at):0};
+      NM[r.user_id]=`${r.first_name} ${r.last_name}`.trim();
+    }
+    PR.accounts=(ac.data||[]).filter(a=>a.user_id!==me?.id).map(a=>({uid:a.user_id,email:a.email||'',status:a.status,created:a.created_at?ts(a.created_at):0}));
+  },
+
   /* bütün iştirakçılar: üzvlər, status, çıxarılanlar */
   async loadPeople(){
     const [gm,jr,ap,rm]=await Promise.all([
@@ -633,7 +662,7 @@ const api={
     const {data,error}=await sb.rpc('group_messages',{p_group:gid});
     if(error){fail('Mesajlar yüklənmədi',error);return [];}
     return Promise.all((data||[]).map(async m=>{const d=await ring.decrypt(gid,m.body);
-      return {who:m.email||'?',me:m.user_id===me?.id||m.from_admin,text:d.text,locked:d.state==='locked',time:ts(m.created_at)};}));
+      return {who:NM[m.user_id]||m.email||'?',me:m.user_id===me?.id||m.from_admin,text:d.text,locked:d.state==='locked',time:ts(m.created_at)};}));
   },
   async sendMessage(gid,text){
     const g=findG(gid);
@@ -704,7 +733,8 @@ api.restore().then(u=>{if(u)enter(u);}).catch(x=>{
 /* ===== bölmələr ===== */
 function showTab(name){
   document.querySelectorAll('nav [role=tab]').forEach(x=>x.setAttribute('aria-selected',x.dataset.tab===name));
-  ['groups','people','requests','messages','pdf','alerts'].forEach(n=>$('#tab-'+n).hidden=n!==name);
+  ['groups','people','profiles','requests','messages','pdf','alerts'].forEach(n=>$('#tab-'+n).hidden=n!==name);
+  if(name==='profiles')api.loadProfiles().then(renderProfiles).catch(x=>console.error(x));
   if(name==='alerts'){alertSeen=now();try{localStorage.setItem('chatbot_alerts_seen',alertSeen);}catch(e){}renderStats();}
   $('#main').classList.toggle('wide',name==='messages');
   if(name==='messages')renderChat();
@@ -785,19 +815,19 @@ function renderPeople(){
     const mem=P.members.filter(m=>m.gid===g.id);
     const req=P.reqs.filter(r=>r.gid===g.id);
     const gHit=g.name.toLowerCase().includes(q);
-    const memF=mem.filter(m=>gHit||m.email.toLowerCase().includes(q));
-    const reqF=req.filter(r=>gHit||r.email.toLowerCase().includes(q));
+    const memF=mem.filter(m=>gHit||m.email.toLowerCase().includes(q)||(NM[m.uid]||'').toLowerCase().includes(q));
+    const reqF=req.filter(r=>gHit||r.email.toLowerCase().includes(q)||(NM[r.uid]||'').toLowerCase().includes(q));
     if(q&&!memF.length&&!reqF.length)return '';
     const rows=[
       ...memF.sort((a,b)=>a.joined-b.joined).map(m=>`
-        <div class="prow">${av(m.email)}
-          <div class="info"><b>${esc(m.email)}</b><small>Sorğusu qəbul edilib · ${dt(m.joined)}</small></div>
+        <div class="prow">${av(NM[m.uid]||m.email)}
+          <div class="info"><b>${esc(NM[m.uid]||m.email)}</b><small>${NM[m.uid]?esc(m.email)+' · ':''}Sorğusu qəbul edilib · ${dt(m.joined)}</small></div>
           <span class="tag green">Qəbul edilib</span>
           <button class="btn sm danger" data-rm="${m.gid}|${m.uid}" data-em="${esc(m.email)}">${I.x}Çıxart</button>
         </div>`),
       ...reqF.map(r=>`
-        <div class="prow">${av(r.email)}
-          <div class="info"><b>${esc(r.email)}</b><small>Sorğu göndərilib · ${dt(r.time)}</small></div>
+        <div class="prow">${av(NM[r.uid]||r.email)}
+          <div class="info"><b>${esc(NM[r.uid]||r.email)}</b><small>${NM[r.uid]?esc(r.email)+' · ':''}Sorğu göndərilib · ${dt(r.time)}</small></div>
           ${r.status==='pending'?'<span class="tag amber">Gözləyir</span>':'<span class="tag red">Rədd edilib</span>'}
         </div>`)
     ].join('');
@@ -835,6 +865,40 @@ $('#removedList').addEventListener('click',async e=>{
   }catch(x){fail('Alınmadı',x);}
   refresh();
 });
+
+/* ===== İŞTİRAKÇILARIN MƏLUMATLARI ===== */
+function renderProfiles(){
+  const q=prquery.trim().toLowerCase();
+  const seen=new Set();
+  const users=[];
+  for(const a of PR.accounts){seen.add(a.uid);users.push({uid:a.uid,email:a.email,status:a.status,created:a.created});}
+  for(const uid of Object.keys(PR.byUid))if(!seen.has(uid)&&uid!==me?.id)users.push({uid,email:'',status:'',created:0});
+  const rows=users.map(u=>{
+    const p=PR.byUid[u.uid]||null;
+    const groups=[...new Set(P.members.filter(m=>m.uid===u.uid).map(m=>findG(m.gid)?.name).filter(Boolean))];
+    return {...u,p,name:p?`${p.first} ${p.last}`.trim():'',groups};
+  });
+  const filled=rows.filter(r=>r.p).length;
+  $('#prTitle').textContent=`Bütün iştirakçılar · ${rows.length}${rows.length&&!PR.noTable?` (${filled} doldurub, ${rows.length-filled} doldurmayıb)`:''}`;
+  const hit=r=>!q||[r.name,r.email,r.p?.phone,r.p?.extra,...r.groups].some(v=>String(v||'').toLowerCase().includes(q));
+  const list=rows.filter(hit).sort((a,b)=>(!!b.p-!!a.p)||(a.name||a.email).localeCompare(b.name||b.email,'az'));
+  const statusTag=s=>s==='approved'?'<span class="tag green">Təsdiqli</span>':s==='pending'?'<span class="tag amber">Gözləyir</span>':s==='rejected'?'<span class="tag red">Rədd edilib</span>':'';
+  const warn=PR.noTable?`<div class="empty" style="margin-bottom:14px;border-color:rgba(255,183,3,.5);color:var(--amber)"><span>Məlumatlar üçün Supabase SQL Editor-də <b>supabase/profiles.sql</b> faylını bir dəfə işə salın. Ondan sonra istifadəçilərin yazdığı ad, soyad və telefon burada görünəcək.</span></div>`:'';
+  $('#profList').innerHTML=warn+(list.length?list.map(r=>{
+    const p=r.p;
+    const tel=p?String(p.phone).replace(/[^\d+]/g,''):'';
+    return `<article class="req">${av(r.name||r.email||'?','lg')}
+      <div class="req-info">
+        <b>${esc(r.name||r.email||'(ad yoxdur)')}</b>
+        ${r.name&&r.email?`<small>${esc(r.email)}</small>`:''}
+        ${p?`<small style="display:block;margin-top:2px">📞 <a href="tel:${esc(tel)}" style="color:var(--cyan)">${esc(p.phone)}</a></small>`:PR.noTable?'':'<small style="display:block;margin-top:2px;color:var(--amber)">Məlumatlarını hələ doldurmayıb</small>'}
+        ${p&&p.extra?`<small style="display:block;margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.extra)}</small>`:''}
+        <small style="display:block;margin-top:2px">${r.groups.length?`Qruplar: <em>${r.groups.map(esc).join(', ')}</em>`:'Heç bir qrupda deyil'}${p&&p.updated?` · yenilənib: ${dt(p.updated)}`:''}</small>
+      </div>
+      ${statusTag(r.status)}
+    </article>`;}).join(''):(PR.noTable?'':`<div class="empty">${I.users}${q?`«${esc(prquery)}» üzrə nəticə tapılmadı.`:'Hələ iştirakçı yoxdur.'}</div>`));
+}
+$('#prsearch').addEventListener('input',e=>{prquery=e.target.value;renderProfiles();});
 
 /* ===== HESAB TƏSDİQİ ===== */
 let accCount=0;
@@ -933,10 +997,10 @@ async function refresh(){
   if(busy){again=true;return;}
   busy=true;
   try{
-    await Promise.all([api.loadGroups(),api.loadRequests(),api.loadArchives(),api.loadAlerts(),api.loadStatus()]);
+    await Promise.all([api.loadGroups(),api.loadRequests(),api.loadArchives(),api.loadAlerts(),api.loadStatus(),api.loadProfiles().catch(x=>console.error(x))]);
     if(await api.syncKeys())await api.loadGroups();
     try{await api.loadPeople();}catch(x){console.error(x);}
-    renderGroups();renderReq();renderFeed();renderArchives();renderAlerts();renderPeople();
+    renderGroups();renderReq();renderFeed();renderArchives();renderAlerts();renderPeople();renderProfiles();
     if(!$('#tab-messages').hidden)await renderChat();
     await renderAccounts();
   }finally{busy=false;if(again){again=false;refresh();}}
