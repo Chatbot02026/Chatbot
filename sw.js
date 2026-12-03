@@ -4,13 +4,13 @@
 // v3: hər şey "əvvəl şəbəkə" — yeni ikon/fayl dərhal görünür,
 //     keş yalnız internet olmayanda istifadə olunur.
 
-const CACHE = 'chatbot-shell-v11';   // ad dəyişəndə köhnə keş avtomatik silinir
+const CACHE = 'chatbot-shell-v12';   // ad dəyişəndə köhnə keş avtomatik silinir
 const SHELL = [
   '/',
-  '/manifest.json?v=3',
-  '/icon-192.png?v=2',
-  '/icon-512.png?v=2',
-  '/icon-maskable-512.png?v=2'
+  '/manifest.json?v=4',
+  '/icon-192.png?v=3',
+  '/icon-512.png?v=3',
+  '/icon-maskable-512.png?v=3'
 ];
 
 // Bu yollar həmişə birbaşa şəbəkədən gedir, keşə heç düşmür

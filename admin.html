@@ -251,6 +251,8 @@ main.wide .feed{display:none}
   .timer{text-align:left}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.timer.hot{animation:none}}
+img.logo{object-fit:cover;background:#000}
+.login-card img.logo{background:#000}
 </style>
 </head>
 <body>
@@ -259,7 +261,7 @@ main.wide .feed{display:none}
 
 <section id="login">
   <form class="login-card glass" id="loginForm">
-    <div class="brand"><div class="logo">C</div><div><b>Chatbot</b><small>Təhlükəsiz qrup çat sistemi</small></div></div>
+    <div class="brand"><img class="logo" src="/icon-192.png?v=3" alt="Chatbot"><div><b>Chatbot</b><small>Təhlükəsiz qrup çat sistemi</small></div></div>
     <h1>Admin paneli</h1>
     <p>İdarəetmə panelinə daxil olmaq üçün admin hesabınızla giriş edin.</p>
     <label for="em">Admin email</label>
@@ -273,7 +275,7 @@ main.wide .feed{display:none}
 
 <div id="app">
   <header class="glass">
-    <div class="brand"><div class="logo">C</div><div><b>Chatbot Admin</b><small>Sistem idarəetmə paneli</small></div></div>
+    <div class="brand"><img class="logo" src="/icon-192.png?v=3" alt="Chatbot"><div><b>Chatbot Admin</b><small>Sistem idarəetmə paneli</small></div></div>
     <div class="who"><button class="btn sm sos" id="sosBtn" title="Bütün qrupları bağla, bütün yazışmaları sil">⚠ SOS</button><b id="who"></b><button class="btn sm" id="logout">Çıxış</button></div>
   </header>
 
