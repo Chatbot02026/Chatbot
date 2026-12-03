@@ -886,7 +886,7 @@ function renderProfiles(){
   const warn=PR.noTable?`<div class="empty" style="margin-bottom:14px;border-color:rgba(255,183,3,.5);color:var(--amber)"><span>Məlumatlar üçün Supabase SQL Editor-də <b>supabase/profiles.sql</b> faylını bir dəfə işə salın. Ondan sonra istifadəçilərin yazdığı ad, soyad və telefon burada görünəcək.</span></div>`:'';
   $('#profList').innerHTML=warn+(list.length?list.map(r=>{
     const p=r.p;
-    const tel=p?String(p.phone).replace(/[^\d+]/g,''):'';
+    const dg=p?String(p.phone).replace(/\D/g,''):'';const tel=(dg.startsWith('994')?'+':'')+dg;
     return `<article class="req">${av(r.name||r.email||'?','lg')}
       <div class="req-info">
         <b>${esc(r.name||r.email||'(ad yoxdur)')}</b>

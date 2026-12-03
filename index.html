@@ -334,7 +334,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-conte
         <label for="pf-last">Soyad</label>
         <input class="field" id="pf-last" maxlength="60" autocomplete="family-name" required>
         <label for="pf-phone">Telefon nömrəsi</label>
-        <input class="field" id="pf-phone" type="tel" inputmode="tel" maxlength="25" autocomplete="tel" placeholder="+994 50 123 45 67" required>
+        <input class="field" id="pf-phone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="15" autocomplete="tel" placeholder="994501234567" required>
         <label for="pf-email">E-poçt</label>
         <input class="field" id="pf-email" type="email" readonly tabindex="-1">
         <label for="pf-extra">Əlavə məlumat (istəyə bağlı)</label>
@@ -995,7 +995,7 @@ function renderProfile(){
 function fillProfileForm(){
   $('#pf-first').value = profile?.first_name || '';
   $('#pf-last').value = profile?.last_name || '';
-  $('#pf-phone').value = profile?.phone || '';
+  $('#pf-phone').value = (profile?.phone || '').replace(/\D/g, '');
   $('#pf-extra').value = profile?.extra || '';
   $('#pf-email').value = user?.email || '';
   $('#pf-msg').textContent = '';
@@ -1037,6 +1037,11 @@ function refreshNamesSoon(){
 }
 
 $('#profile-hint-go').onclick = () => showTab('profile');
+// telefon sahəsinə yalnız rəqəm yazılır (hərf, boşluq və işarələr avtomatik silinir)
+$('#pf-phone').addEventListener('input', e => {
+  const v = e.target.value, d = v.replace(/\D/g, '');
+  if(v !== d) e.target.value = d;
+});
 
 $('#profile-form').onsubmit = async e => {
   e.preventDefault();
@@ -1044,11 +1049,10 @@ $('#profile-form').onsubmit = async e => {
   const say = (t, bad) => { msg.textContent = t; msg.style.color = bad ? 'var(--pink)' : 'var(--cyan)'; };
   const clean = v => v.replace(/\s+/g, ' ').trim();
   const first = clean($('#pf-first').value), last = clean($('#pf-last').value);
-  const phone = clean($('#pf-phone').value), extra = $('#pf-extra').value.trim();
+  const phone = $('#pf-phone').value.replace(/\D/g, ''), extra = $('#pf-extra').value.trim();
   if(first.length < 2 || last.length < 2) return say('Ad və soyadı tam yazın (ən azı 2 hərf).', true);
-  const digits = phone.replace(/\D/g, '');
-  if(!/^[0-9+()\-\s]+$/.test(phone) || digits.length < 7 || digits.length > 15)
-    return say('Telefon nömrəsi düzgün deyil. Nümunə: +994 50 123 45 67', true);
+  if(phone.length < 7 || phone.length > 15)
+    return say('Telefon nömrəsi yalnız rəqəmlərdən ibarət olmalıdır (7–15 rəqəm). Nümunə: 994501234567', true);
   const btn = $('#pf-save');
   btn.disabled = true; say('Saxlanılır...');
   const row = { user_id: user.id, first_name: first, last_name: last, phone, extra: extra || null,
