@@ -867,6 +867,7 @@ $('#removedList').addEventListener('click',async e=>{
 });
 
 /* ===== İŞTİRAKÇILARIN MƏLUMATLARI ===== */
+const fmtPhone=v=>{const d=String(v||'').replace(/\D/g,'');return d.length===12&&d.startsWith('994')?`+994 ${d.slice(3,5)} ${d.slice(5,8)} ${d.slice(8,10)} ${d.slice(10,12)}`:String(v||'').trim();};
 function renderProfiles(){
   const q=prquery.trim().toLowerCase();
   const seen=new Set();
@@ -891,7 +892,7 @@ function renderProfiles(){
       <div class="req-info">
         <b>${esc(r.name||r.email||'(ad yoxdur)')}</b>
         ${r.name&&r.email?`<small>${esc(r.email)}</small>`:''}
-        ${p?`<small style="display:block;margin-top:2px">📞 <a href="tel:${esc(tel)}" style="color:var(--cyan)">${esc(p.phone)}</a></small>`:PR.noTable?'':'<small style="display:block;margin-top:2px;color:var(--amber)">Məlumatlarını hələ doldurmayıb</small>'}
+        ${p?`<small style="display:block;margin-top:2px">📞 <a href="tel:${esc(tel)}" style="color:var(--cyan)">${esc(fmtPhone(p.phone))}</a></small>`:PR.noTable?'':'<small style="display:block;margin-top:2px;color:var(--amber)">Məlumatlarını hələ doldurmayıb</small>'}
         ${p&&p.extra?`<small style="display:block;margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.extra)}</small>`:''}
         <small style="display:block;margin-top:2px">${r.groups.length?`Qruplar: <em>${r.groups.map(esc).join(', ')}</em>`:'Heç bir qrupda deyil'}${p&&p.updated?` · yenilənib: ${dt(p.updated)}`:''}</small>
       </div>

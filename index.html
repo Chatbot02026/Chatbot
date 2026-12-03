@@ -130,6 +130,9 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-conte
 #tab-profile .field[readonly]{opacity:.65;cursor:default}
 #tab-profile form{max-width:460px}
 #pf-msg{margin-top:12px;font-size:13px;min-height:18px}
+.pfphone{display:flex;align-items:stretch}
+.pfphone span{display:flex;align-items:center;padding:0 12px;border:1px solid var(--line);border-right:0;border-radius:var(--r-md) 0 0 var(--r-md);background:rgba(0,0,0,.6);color:var(--cyan);font-weight:600;letter-spacing:.03em}
+.pfphone .field{border-radius:0 var(--r-md) var(--r-md) 0;letter-spacing:.04em}
 #profile-hint{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 @keyframes loginIn{from{opacity:0;transform:translateY(14px)}}
 @media(prefers-reduced-motion:reduce){.login-card{animation:none}}
@@ -334,7 +337,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-conte
         <label for="pf-last">Soyad</label>
         <input class="field" id="pf-last" maxlength="60" autocomplete="family-name" required>
         <label for="pf-phone">Telefon nömrəsi</label>
-        <input class="field" id="pf-phone" type="tel" inputmode="numeric" pattern="[0-9]*" maxlength="15" autocomplete="tel" placeholder="994501234567" required>
+        <div class="pfphone"><span>+994</span><input class="field" id="pf-phone" type="tel" inputmode="numeric" pattern="[0-9 ]*" maxlength="24" autocomplete="tel-national" placeholder="12 345 67 89" required></div>
         <label for="pf-email">E-poçt</label>
         <input class="field" id="pf-email" type="email" readonly tabindex="-1">
         <label for="pf-extra">Əlavə məlumat (istəyə bağlı)</label>
@@ -995,7 +998,7 @@ function renderProfile(){
 function fillProfileForm(){
   $('#pf-first').value = profile?.first_name || '';
   $('#pf-last').value = profile?.last_name || '';
-  $('#pf-phone').value = (profile?.phone || '').replace(/\D/g, '');
+  $('#pf-phone').value = fmtLocal(profile?.phone);
   $('#pf-extra').value = profile?.extra || '';
   $('#pf-email').value = user?.email || '';
   $('#pf-msg').textContent = '';
@@ -1037,10 +1040,19 @@ function refreshNamesSoon(){
 }
 
 $('#profile-hint-go').onclick = () => showTab('profile');
-// telefon sahəsinə yalnız rəqəm yazılır (hərf, boşluq və işarələr avtomatik silinir)
+// telefon: +994 sabitdir, qalan 9 rəqəm «12 345 67 89» kimi bölünür; hərf və işarələr silinir
+function localDigits(v){
+  let d = String(v || '').replace(/\D/g, '');
+  if(d.length > 9 && d.startsWith('994')) d = d.slice(3);   // +994... yapışdırılıb
+  return d.replace(/^0+/, '').slice(0, 9);                  // 050... yazılıb
+}
+function fmtLocal(v){
+  const d = localDigits(v);
+  return [d.slice(0, 2), d.slice(2, 5), d.slice(5, 7), d.slice(7, 9)].filter(Boolean).join(' ');
+}
 $('#pf-phone').addEventListener('input', e => {
-  const v = e.target.value, d = v.replace(/\D/g, '');
-  if(v !== d) e.target.value = d;
+  const f = fmtLocal(e.target.value);
+  if(e.target.value !== f) e.target.value = f;
 });
 
 $('#profile-form').onsubmit = async e => {
@@ -1049,10 +1061,11 @@ $('#profile-form').onsubmit = async e => {
   const say = (t, bad) => { msg.textContent = t; msg.style.color = bad ? 'var(--pink)' : 'var(--cyan)'; };
   const clean = v => v.replace(/\s+/g, ' ').trim();
   const first = clean($('#pf-first').value), last = clean($('#pf-last').value);
-  const phone = $('#pf-phone').value.replace(/\D/g, ''), extra = $('#pf-extra').value.trim();
+  const local = localDigits($('#pf-phone').value), extra = $('#pf-extra').value.trim();
+  const phone = '994' + local;
   if(first.length < 2 || last.length < 2) return say('Ad və soyadı tam yazın (ən azı 2 hərf).', true);
-  if(phone.length < 7 || phone.length > 15)
-    return say('Telefon nömrəsi yalnız rəqəmlərdən ibarət olmalıdır (7–15 rəqəm). Nümunə: 994501234567', true);
+  if(local.length !== 9)
+    return say('Nömrəni tam yazın: +994 12 345 67 89', true);
   const btn = $('#pf-save');
   btn.disabled = true; say('Saxlanılır...');
   const row = { user_id: user.id, first_name: first, last_name: last, phone, extra: extra || null,
