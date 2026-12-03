@@ -582,7 +582,7 @@ const api={
   /* iştirakçıların məlumatları (ad, soyad, telefon, əlavə məlumat) */
   async loadProfiles(){
     const [pr,ac]=await Promise.all([
-      sb.from('profiles').select('user_id,first_name,last_name,phone,extra,updated_at'),
+      sb.from('user_profiles').select('user_id,first_name,last_name,phone,extra,updated_at'),
       sb.from('account_approvals').select('user_id,email,status,created_at').order('created_at',{ascending:false})
     ]);
     PR.noTable=!!pr.error;   // cədvəl hələ yaradılmayıbsa SQL xəbərdarlığı göstərilir

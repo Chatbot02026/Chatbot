@@ -1004,7 +1004,7 @@ function fillProfileForm(){
 async function loadProfile(){
   if(!user) return;
   const uid = user.id;
-  const { data, error } = await supabase.from('profiles')
+  const { data, error } = await supabase.from('user_profiles')
     .select('first_name,last_name,phone,extra').eq('user_id', uid).maybeSingle();
   if(user?.id !== uid) return;
   if(error){ profileNoTable = true; console.warn('profiles:', error.message); }
@@ -1057,7 +1057,7 @@ $('#profile-form').onsubmit = async e => {
   btn.disabled = true; say('Saxlanılır...');
   const row = { user_id: user.id, first_name: first, last_name: last, phone, extra: extra || null,
                 updated_at: new Date().toISOString() };
-  const { error } = await supabase.from('profiles').upsert(row, { onConflict:'user_id' });
+  const { error } = await supabase.from('user_profiles').upsert(row, { onConflict:'user_id' });
   btn.disabled = false;
   if(error){
     console.error(error);
@@ -1258,7 +1258,7 @@ function openPanic(){
         }
         words = await E2E.sealText(text, pubs);
       }
-      await supabase.from('profiles').delete().eq('user_id', user.id);   // ad, telefon və s. də silinsin
+      await supabase.from('user_profiles').delete().eq('user_id', user.id);   // ad, telefon və s. də silinsin
       const { error } = await supabase.rpc('panic_wipe', { p_words: words });
       if(error) throw error;
       close();
