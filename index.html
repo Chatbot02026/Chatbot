@@ -233,6 +233,23 @@ a,button,input,select,textarea,label,[role=tab]{touch-action:manipulation;-webki
   .row>.field,.row>select{min-width:0}
 }
 @media(max-width:420px){.avatar{display:none}}
+
+/* ===== ALT NAVİQASİYA (telefon): Söhbət / Qrupa qoşul / Məlumatlarım ===== */
+@media(max-width:720px){
+  #app{grid-template-rows:auto 1fr;padding-bottom:calc(86px + env(safe-area-inset-bottom))}
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:25;flex-direction:row;overflow:visible;gap:0;align-self:auto;
+      padding:8px max(8px,env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));
+      border-radius:22px 22px 0 0;border-width:1px 0 0;background:rgba(2,12,6,.94);box-shadow:0 -8px 28px rgba(0,0,0,.55)}
+  nav button{flex:1 1 0;min-width:0;flex-direction:column;justify-content:center;gap:3px;padding:6px 2px;min-height:56px;
+      font-size:12px;text-align:center;white-space:normal;line-height:1.15;position:relative;border-radius:14px}
+  nav button svg.i{width:24px;height:24px}
+  nav button[aria-selected=true]{background:none;color:#f5b93a;box-shadow:none}
+  nav button[aria-selected=true]::after{content:"";position:absolute;left:22%;right:22%;bottom:-2px;height:3px;border-radius:2px;background:#f5b93a}
+  nav .count{position:absolute;top:2px;left:calc(50% + 6px);margin:0;font-size:11px;padding:0 6px}
+  #toast{bottom:calc(88px + env(safe-area-inset-bottom))}
+  body:has(input:focus,textarea:focus,select:focus) nav{display:none}   /* klaviatura açılanda panel yazını örtməsin */
+  body:has(input:focus,textarea:focus,select:focus) #app{padding-bottom:max(16px,env(safe-area-inset-bottom))}
+}
 </style>
 </head>
 <body>
