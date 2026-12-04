@@ -6,7 +6,14 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 
 
-app = FastAPI(title="Chatbot", version="1.2.0")
+# FastAPI-nin daxili OpenTelemetry-si Vercel-in vendor etdiyi kitabxana ilə uyğun gəlmir
+# («get_logger() takes 1 positional argument» → hər sorğu 500). Bizə lazım deyil, söndürülüb.
+# Köhnə FastAPI versiyaları bu açarı sadəcə nəzərə almır.
+app = FastAPI(
+    title="Chatbot",
+    version="1.2.1",
+    telemetry={"tracing": False, "metrics": False, "logs": False, "operation_spans": False, "auto_configure": False},
+)
 ROOT = Path(__file__).resolve().parent
 
 HTML = "text/html; charset=utf-8"
