@@ -935,10 +935,24 @@ function renderProfiles(){
         ${p&&p.extra?`<small style="display:block;margin-top:2px;white-space:pre-wrap;overflow-wrap:anywhere">${esc(p.extra)}</small>`:''}
         <small style="display:block;margin-top:2px">${r.groups.length?`Qruplar: <em>${r.groups.map(esc).join(', ')}</em>`:'Heç bir qrupda deyil'}${p&&p.updated?` · yenilənib: ${dt(p.updated)}`:''}</small>
       </div>
-      ${statusTag(r.status)}
+      <div class="actions" style="align-items:flex-end">${statusTag(r.status)}${r.groups.length?'':`<button class="btn sm danger" data-deluser="${esc(r.uid)}" data-em="${esc(r.name||r.email||'')}" aria-label="Hesabı sil">${I.trash}Hesabı sil</button>`}</div>
     </article>`;}).join(''):(PR.noTable?'':`<div class="empty">${I.users}${q?`«${esc(prquery)}» üzrə nəticə tapılmadı.`:'Hələ iştirakçı yoxdur.'}</div>`));
 }
 $('#prsearch').addEventListener('input',e=>{prquery=e.target.value;renderProfiles();});
+$('#profList').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-deluser]');if(!b)return;
+  if(!confirm(`«${b.dataset.em||'Bu hesab'}» hesabı tamamilə silinsin?\n\nŞəxs qrupda deyil. Hesab və məlumatları (təsdiq, ad/telefon) silinəcək, geri qaytarmaq olmaz. İstəsə, sonra yenidən qeydiyyatdan keçə bilər.`))return;
+  b.disabled=true;
+  try{
+    const {error}=await sb.rpc('admin_delete_user',{p_user:b.dataset.deluser});
+    if(error)throw error;
+    toast('Hesab silindi');
+  }catch(x){
+    fail('Silinmədi',/function|schema cache|does not exist/i.test(x.message||'')?{message:'supabase/delete_user.sql faylı Supabase-də işə salınmayıb.'}:x);
+    b.disabled=false;return;
+  }
+  refresh();
+});
 
 /* ===== HESAB TƏSDİQİ ===== */
 let accCount=0;
