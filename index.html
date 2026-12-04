@@ -158,6 +158,17 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-conte
 .msg.them{align-self:flex-start;background:#202c33;border-top-left-radius:0}
 .msg small{display:block;color:#53bdeb;font-size:12px;font-weight:600;margin-bottom:1px}
 .msg.me small{display:none}
+.msg .mm{position:absolute;top:2px;right:2px;width:28px;height:28px;border:0;border-radius:50%;background:none;color:rgba(233,237,239,.55);font-size:18px;line-height:1;cursor:pointer;opacity:0;transition:opacity .15s}
+.msg:hover .mm,.msg .mm:focus-visible,.msg.acts .mm{opacity:1}
+@media(pointer:coarse){.msg .mm{opacity:.7;width:32px;height:32px}}
+.msg.me:has(.mm) > span:not(.ed){padding-right:18px}
+.msg .acts{display:none;gap:6px;margin:6px 0 2px}
+.msg.acts .acts{display:flex}
+.msg .acts button{border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.25);border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer}
+.msg .acts button.del{color:#ff8fb3;border-color:rgba(255,77,141,.5)}
+.msg .ed{color:rgba(233,237,239,.55);font-size:10.5px;font-style:italic;margin-right:6px}
+.editbar{display:flex;align-items:center;gap:10px;padding:8px 12px;margin-bottom:8px;border-radius:var(--r-md);border:1px solid rgba(255,183,3,.5);background:rgba(255,183,3,.08);color:var(--amber);font-size:13px}
+.editbar span{flex:1}
 .msg .t{text-align:right;color:rgba(233,237,239,.6);font-size:10.5px;font-weight:400;margin-top:1px}
 .day{align-self:center;margin:10px 0 6px;padding:4px 12px;border-radius:8px;background:#182229;color:#8696a0;font-size:12px;box-shadow:0 1px .5px rgba(0,0,0,.35)}
 @media(max-width:600px){.msg{max-width:88%}}
@@ -361,6 +372,7 @@ a,button,input,select,textarea,label,[role=tab]{touch-action:manipulation;-webki
 
       <div class="chatwrap"><div id="messages" class="chat"><div class="empty">Mesajları görmək üçün qrup seçin.</div></div></div>
 
+      <div class="editbar hidden" id="editbar"><span>✎ Mesaj redaktə edilir</span><button type="button" class="btn sm" id="edit-cancel">Ləğv et</button></div>
       <form id="message-form" class="row">
         <input class="field" id="message" maxlength="4000" autocomplete="off" placeholder="Mesaj yazın..." required>
         <button class="btn primary" type="submit" aria-label="Mesaj göndər">Göndər</button>
@@ -1006,6 +1018,7 @@ async function loadGroups(){
 
 /* ===== GROUP SEÇ ===== */
 async function chooseGroup(id){
+  if(editing) cancelEdit();
   const token = ++selectToken;
   await stopRealtime();
 
@@ -1039,6 +1052,12 @@ async function chooseGroup(id){
         appendMessage(event.new);
         if(event.new.user_id !== user?.id) feed('new', 'Qrupda yeni mesaj gəldi.');
       })
+    .on('postgres_changes',
+      { event:'UPDATE', schema:'public', table:'messages', filter:`group_id=eq.${id}` },
+      event => applyEdit(event.new))
+    .on('postgres_changes',
+      { event:'DELETE', schema:'public', table:'messages' },
+      event => removeMessage(event.old?.id))
     .subscribe(status => {
       if(token === selectToken) setConn(status === 'SUBSCRIBED');
     });
@@ -1408,7 +1427,7 @@ async function loadMessages(token){
 
   const { data, error } = await supabase
     .from('messages')
-    .select('id,group_id,user_id,body,created_at')
+    .select('*')
     .eq('group_id', group.id)
     .order('created_at', { ascending:false })
     .limit(200);
@@ -1474,6 +1493,7 @@ function appendMessage(m){
   text.textContent = '…';
   (ring ? ring.decrypt(m.group_id, m.body) : Promise.resolve({ text:'🔒', state:'locked' })).then(d => {
     text.textContent = d.text;
+    row._plain = d.state === 'locked' ? null : d.text;
     if(d.state === 'locked'){ row.style.opacity = '.6'; row.style.fontStyle = 'italic'; }
   });
 
@@ -1481,13 +1501,71 @@ function appendMessage(m){
   time.className = 't';
   time.textContent = new Date(m.created_at).toLocaleTimeString('az-AZ', { hour:'2-digit', minute:'2-digit' });
 
+  if(m.edited_at){ const ed = document.createElement('span'); ed.className = 'ed'; ed.textContent = 'redaktə edilib'; time.prepend(ed); }
   row.append(who, text, time);
+
+  if(own){
+    const mm = document.createElement('button');
+    mm.type = 'button'; mm.className = 'mm'; mm.textContent = '⋮'; mm.setAttribute('aria-label', 'Mesaj seçimləri');
+    const acts = document.createElement('div'); acts.className = 'acts';
+    const be = document.createElement('button'); be.type = 'button'; be.textContent = 'Redaktə et';
+    const bd = document.createElement('button'); bd.type = 'button'; bd.textContent = 'Sil'; bd.className = 'del';
+    mm.onclick = () => { const on = !row.classList.contains('acts'); document.querySelectorAll('#messages .msg.acts').forEach(r => r.classList.remove('acts')); row.classList.toggle('acts', on); };
+    be.onclick = () => { row.classList.remove('acts'); startEdit(row, m.id); };
+    bd.onclick = () => { row.classList.remove('acts'); deleteMessage(row, m.id); };
+    acts.append(be, bd);
+    row.append(mm, acts);
+  }
 
   const box = $('#messages');
   box.append(row);
   box.scrollTop = box.scrollHeight;
   updateStats();
 }
+
+/* ===== MESAJI REDAKTƏ ET / SİL ===== */
+let editing = null;   // { id, row }
+function cancelEdit(){
+  editing = null;
+  $('#editbar').classList.add('hidden');
+  $('#message').value = '';
+}
+function startEdit(row, id){
+  if(row._plain == null) return toast('Bu mesajı oxuya bilmirik, redaktə etmək olmur.');
+  editing = { id, row };
+  $('#editbar').classList.remove('hidden');
+  const f = $('#message'); f.value = row._plain; f.focus();
+}
+async function deleteMessage(row, id){
+  if(!confirm('Bu mesaj hamı üçün silinsin? Geri qaytarmaq mümkün deyil.')) return;
+  const { error, count } = await supabase.from('messages').delete({ count:'exact' }).eq('id', id);
+  if(error) return toast(error.message.includes('permission') ? 'Silmək üçün icazə yoxdur (supabase/messages_edit.sql işə salınmayıb?).' : error.message);
+  if(count === 0) return toast('Mesaj silinmədi (icazə yoxdur).');
+  if(editing?.id === id) cancelEdit();
+  removeMessage(id);
+}
+function removeMessage(id){
+  if(id == null) return;
+  const el = document.querySelector(`[data-message="${CSS.escape(String(id))}"]`);
+  if(!el) return;
+  const prev = el.previousElementSibling, next = el.nextElementSibling;
+  el.remove();
+  if(prev?.classList.contains('day') && (!next || next.classList.contains('day'))) prev.remove();
+  if(!$('#messages .msg')) $('#messages').innerHTML = '<div class="empty">Bu qrupda hələ mesaj yoxdur. İlk mesajı siz yazın.</div>';
+  updateStats();
+}
+function applyEdit(m){
+  const row = document.querySelector(`[data-message="${CSS.escape(String(m.id))}"]`);
+  if(!row) return;
+  const text = row.querySelector(':scope > span:not(.ed)');
+  const t = row.querySelector('small.t');
+  (ring ? ring.decrypt(m.group_id, m.body) : Promise.resolve({ text:'🔒', state:'locked' })).then(d => {
+    if(text) text.textContent = d.text;
+    row._plain = d.state === 'locked' ? null : d.text;
+  });
+  if(t && m.edited_at && !t.querySelector('.ed')){ const ed = document.createElement('span'); ed.className = 'ed'; ed.textContent = 'redaktə edilib'; t.prepend(ed); }
+}
+$('#edit-cancel').onclick = cancelEdit;
 
 /* ===== SON EKRAN (SOS və ya «Təhlükədəyəm») ===== */
 async function endScreen(kind, icon, title, text){
@@ -1823,6 +1901,22 @@ if(!configured){
     const field = $('#message');
     const plain = field.value.trim();
     if(!plain) return;
+    if(editing){
+      const ed = editing;
+      if(plain === ed.row._plain){ return cancelEdit(); }
+      let nb;
+      try{
+        const { data:gv2 } = await supabase.from('groups').select('key_version').eq('id', activeGroup.id).maybeSingle();
+        nb = await ring.encrypt(activeGroup.id, gv2?.key_version ?? activeGroup.key_version, plain);
+      }catch(err){ return toast('Şifrələmə xətası: ' + err.message); }
+      const at = new Date().toISOString();
+      const { data:upd, error:ue } = await supabase.from('messages').update({ body:nb, edited_at:at }).eq('id', ed.id).select('*');
+      if(ue) return toast(/edited_at|column|permission/i.test(ue.message) ? 'Redaktə üçün supabase/messages_edit.sql faylını Supabase-də işə salın.' : ue.message);
+      if(!upd?.length) return toast('Mesaj redaktə olunmadı (icazə yoxdur).');
+      cancelEdit();
+      applyEdit(upd[0]);
+      return;
+    }
     field.value = '';
 
     // Cari açar versiyası (admin «Təhlükə» basıbsa dəyişmiş ola bilər)
@@ -1840,7 +1934,7 @@ if(!configured){
     const { data, error } = await supabase
       .from('messages')
       .insert({ group_id: activeGroup.id, user_id: user.id, body })
-      .select('id,group_id,user_id,body,created_at')
+      .select('*')
       .single();
 
     if(error){
