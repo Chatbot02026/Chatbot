@@ -133,7 +133,13 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-conte
 .pfphone{display:flex;align-items:stretch}
 .pfphone span{display:flex;align-items:center;padding:0 12px;border:1px solid var(--line);border-right:0;border-radius:var(--r-md) 0 0 var(--r-md);background:rgba(0,0,0,.6);color:var(--cyan);font-weight:600;letter-spacing:.03em}
 .pfphone .field{border-radius:0 var(--r-md) var(--r-md) 0;letter-spacing:.04em}
-#profile-hint{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+#profile-hint,#notif-hint{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+#profile-hint.hidden,#notif-hint.hidden{display:none}
+.unread-div{align-self:center;margin:12px 0 8px;padding:4px 14px;border-radius:99px;background:rgba(0,230,118,.14);border:1px solid rgba(0,230,118,.4);color:var(--cyan);font-size:12px;font-weight:600}
+#tab-profile label.chk{display:flex;align-items:center;gap:10px;margin:10px 0;color:var(--text);font-size:14px;cursor:pointer}
+#tab-profile label.chk input{width:18px;height:18px;accent-color:#00e676}
+#tab-profile .nf{margin-top:30px;padding-top:6px;border-top:1px solid var(--line);max-width:460px}
+#tab-profile .nf h3{margin-top:18px;font-size:16px}
 @keyframes loginIn{from{opacity:0;transform:translateY(14px)}}
 @media(prefers-reduced-motion:reduce){.login-card{animation:none}}
 #tab-chat.glass{backdrop-filter:none;-webkit-backdrop-filter:none;background:rgba(2,12,6,.28)}   /* arxa fon yazışmada kəskin görünsün */
@@ -311,6 +317,8 @@ img.logo{object-fit:cover;background:#000}
 
       <div class="note hidden" id="profile-hint">✎ Adınız qrupda görünsün deyə <button type="button" class="btn sm primary" id="profile-hint-go">Məlumatlarım</button> bölməsini doldurun.</div>
 
+      <div class="note hidden" id="notif-hint">🔔 Yeni mesaj gələndə xəbər tutmaq üçün <button type="button" class="btn sm primary" id="notif-hint-go">Bildirişləri aç</button></div>
+
       <div class="chatwrap"><div id="messages" class="chat"><div class="empty">Mesajları görmək üçün qrup seçin.</div></div></div>
 
       <form id="message-form" class="row">
@@ -347,6 +355,14 @@ img.logo{object-fit:cover;background:#000}
         <button class="btn primary" id="pf-save" type="submit" style="margin-top:16px">Yadda saxla</button>
         <div id="pf-msg" role="status"></div>
       </form>
+
+      <div class="nf">
+        <h3>Bildirişlər</h3>
+        <p class="sub" id="notif-status"></p>
+        <label class="chk"><input type="checkbox" id="nf-on"> Yeni mesaj gələndə bildiriş göstər</label>
+        <label class="chk"><input type="checkbox" id="nf-sound"> Tətbiq açıq olanda səs çal</label>
+        <button class="btn" id="nf-test" type="button">Bildirişi sına</button>
+      </div>
     </section>
 
     <aside class="feed glass"><h2>Son fəaliyyət</h2><ul id="feed-list"></ul></aside>
@@ -408,7 +424,6 @@ let signup = false;
 let selectToken = 0;
 let pendingSuccess = false;
 let tab = 'chat';
-let unread = 0;
 let ring = null;   // şifrələmə açar dəsti
 let ended = null;  // 'sos' | 'panic' — son ekran göstərilib
 let hadGroups = false;
@@ -625,10 +640,11 @@ function showTab(name){
   ['chat', 'join', 'profile'].forEach(n => { $('#tab-' + n).hidden = n !== name; });
   if(name === 'profile') fillProfileForm();
   if(name === 'chat'){
-    unread = 0;
-    $('#unread').hidden = true;
-    const box = $('#messages');
-    box.scrollTop = box.scrollHeight;
+    settleActive();
+    if(!$('#messages .unread-div')){
+      const box = $('#messages');
+      box.scrollTop = box.scrollHeight;
+    }
   }
 }
 document.querySelectorAll('nav [role=tab]').forEach(b => b.onclick = () => showTab(b.dataset.tab));
@@ -654,12 +670,6 @@ function feed(kind, text){
   list.prepend(li);
   while(list.children.length > 8) list.lastChild.remove();
 
-  if(kind === 'new' && tab !== 'chat'){
-    unread++;
-    const badge = $('#unread');
-    badge.textContent = unread > 9 ? '9+' : String(unread);
-    badge.hidden = false;
-  }
 }
 
 function updateStats(){
@@ -695,6 +705,7 @@ async function stopRealtime(){
 
 /* ===== ÜZVLÜK KANALI: admin təsdiqləyəndə qrup avtomatik görünür ===== */
 async function stopMembers(){
+  stopInbox();
   if(!membersChannel) return;
   const channel = membersChannel;
   membersChannel = null;
@@ -838,6 +849,9 @@ function showMainApp(u, justApproved){
   $('#login-screen').classList.add('hidden');
   $('#app').classList.remove('hidden');
   renderProfile();
+  loadReadMap(u.id);
+  startInbox(u.id);
+  refreshNotifUI();
   showTab('chat');
   loadProfile();
   feed('sys', justApproved ? 'Hesabınız təsdiqləndi.' : 'Təhlükəsiz kanal hazırdır.');
@@ -894,6 +908,7 @@ function showAuth(session){
     stopMembers();
     activeGroup = null;
     profile = null; names = {}; askedFor.clear();
+    unreadBy = {}; readMap = {}; groupList = []; renderUnread();
     selectToken++;
     stopRealtime();
     $('#groups').innerHTML = '<option value="">Qrup seçin</option>';
@@ -917,6 +932,13 @@ async function loadGroups(){
     (data || []).map(g => `<option value="${safe(g.id)}">${safe(g.name)}</option>`).join('');
 
   $('#st-groups').textContent = (data || []).length;
+  groupList = data || [];
+  renderUnread();
+  initUnread();
+  if(pendingOpenGid && groupList.some(g => g.id === pendingOpenGid)){
+    const gid = pendingOpenGid; pendingOpenGid = null;
+    setTimeout(() => openGroup(gid), 0);
+  }
   if(data?.length) hadGroups = true;
   feed('sys', `Qrup siyahısı yeniləndi: ${(data || []).length} qrup.`);
 
@@ -957,6 +979,7 @@ async function chooseGroup(id){
   if(error) return toast(error.message);
 
   activeGroup = g;
+  if(divMark.gid !== g.id) divMark = { gid:null, at:null };
   names = {}; askedFor.clear();
   $('#room-name').textContent = g.name;
   $('#room-info').textContent = '🔒 Uçdan-uca şifrəli söhbət';
@@ -1087,6 +1110,225 @@ $('#profile-form').onsubmit = async e => {
   toast('Məlumatlarınız yadda saxlanıldı');
 };
 
+/* ===== OXUNMAMIŞ MESAJLAR və BİLDİRİŞLƏR (WhatsApp kimi) ===== */
+const READ_KEY = 'chatbot_read_';          // + user_id -> { group_id: son oxunan mesajın vaxtı }
+const PREF_KEY = 'chatbot_notif';
+const BASE_TITLE = document.title;
+let readMap = {};                          // group_id -> ISO vaxt (bu cihazda)
+let unreadBy = {};                         // group_id -> oxunmamış say
+let groupList = [];                        // [{id,name,...}]
+let inbox = null;                          // bütün qruplar üçün realtime kanalı
+let lastRecount = 0;
+let divMark = { gid:null, at:null };       // «oxunmamış» xəttinin baza vaxtı: mesajlar yenidən yüklənəndə (recheck) xətt itməsin
+let pendingOpenGid = new URLSearchParams(location.search).get('g');   // bildirişdən açılanda
+if(pendingOpenGid) history.replaceState(null, '', location.pathname);
+let notifPrefs = { on:true, sound:true };
+try{ Object.assign(notifPrefs, JSON.parse(localStorage.getItem(PREF_KEY) || '{}')); }catch(_){}
+const saveNotifPrefs = () => { try{ localStorage.setItem(PREF_KEY, JSON.stringify(notifPrefs)); }catch(_){} };
+
+function loadReadMap(uid){
+  try{ readMap = JSON.parse(localStorage.getItem(READ_KEY + uid) || '{}') || {}; }catch(_){ readMap = {}; }
+}
+function saveReadMap(){
+  if(!user) return;
+  try{ localStorage.setItem(READ_KEY + user.id, JSON.stringify(readMap)); }catch(_){}
+}
+const tsNum = v => { const n = Date.parse(v); return Number.isFinite(n) ? n : 0; };
+
+/* qrup ekranda həqiqətən görünürmü (söhbət bölməsi açıq, səhifə önda) */
+function isViewing(gid){
+  return !!activeGroup && activeGroup.id === gid && tab === 'chat' &&
+         document.visibilityState === 'visible' && !$('#app').classList.contains('hidden');
+}
+
+function renderUnread(){
+  const total = Object.values(unreadBy).reduce((a, b) => a + b, 0);
+  const label = total > 99 ? '99+' : String(total);
+  const badge = $('#unread');
+  badge.textContent = label;
+  badge.hidden = total === 0;
+  document.title = (total ? `(${label}) ` : '') + BASE_TITLE;
+  try{ total ? navigator.setAppBadge?.(total) : navigator.clearAppBadge?.(); }catch(_){}
+  document.querySelectorAll('#groups option').forEach(o => {
+    if(!o.value) return;
+    const g = groupList.find(x => x.id === o.value);
+    const n = unreadBy[o.value] || 0;
+    o.textContent = (g ? g.name : o.textContent.split('  ·  ')[0]) + (n ? `  ·  ${n > 99 ? '99+' : n} yeni` : '');
+  });
+}
+
+function markRead(gid, ts){
+  if(ts && tsNum(ts) >= tsNum(readMap[gid])) readMap[gid] = ts;
+  unreadBy[gid] = 0;
+  saveReadMap();
+  renderUnread();
+}
+
+/* Serverdən oxunmamış sayını hesablayır (qrup siyahısı yüklənəndə və səhifə yenidən önə gələndə) */
+async function initUnread(){
+  if(!user) return;
+  const uid = user.id, list = groupList.slice();
+  if(!list.length){ unreadBy = {}; renderUnread(); return; }
+  lastRecount = Date.now();
+  const res = await Promise.all(list.map(async g => {
+    let since = readMap[g.id];
+    if(!since){   // bu cihaz qrupu ilk dəfə görür: köhnə tarixçə «oxunmamış» sayılmasın
+      const { data } = await supabase.from('messages').select('created_at')
+        .eq('group_id', g.id).order('created_at', { ascending:false }).limit(1);
+      since = data?.[0]?.created_at || new Date().toISOString();
+      readMap[g.id] = since;
+    }
+    if(isViewing(g.id)) return [g.id, 0];
+    const { count, error } = await supabase.from('messages').select('id', { count:'exact', head:true })
+      .eq('group_id', g.id).gt('created_at', since).neq('user_id', uid);
+    return [g.id, error ? (unreadBy[g.id] || 0) : (count || 0)];
+  }));
+  if(user?.id !== uid) return;
+  unreadBy = Object.fromEntries(res);
+  saveReadMap();
+  renderUnread();
+}
+
+/* «N oxunmamış mesaj» xətti: ilk oxunmamış mesajın üstünə qoyulur və ora sürüşdürülür */
+function placeDivider(readAt, scroll = true){
+  $('#messages .unread-div')?.remove();
+  if(!readAt) return false;
+  const t0 = tsNum(readAt);
+  const els = [...document.querySelectorAll('#messages .msg.them')].filter(el => tsNum(el.dataset.ts) > t0);
+  if(!els.length) return false;
+  const d = document.createElement('div');
+  d.className = 'unread-div';
+  d.textContent = els.length === 1 ? '1 oxunmamış mesaj' : `${els.length} oxunmamış mesaj`;
+  els[0].before(d);
+  if(scroll){
+    const box = $('#messages');
+    box.scrollTop += d.getBoundingClientRect().top - box.getBoundingClientRect().top - 40;
+  }
+  return true;
+}
+
+/* Səhifə/bölmə yenidən görünəndə: xətti qoy, sonra «oxundu» işarələ */
+function settleActive(){
+  if(!activeGroup || !isViewing(activeGroup.id)) return;
+  const gid = activeGroup.id;
+  if((unreadBy[gid] || 0) > 0){                 // yeni oxunmamışlar var: xətti onların başına qoy
+    const at = readMap[gid];
+    if(placeDivider(at)) divMark = { gid, at };
+  }
+  const last = [...document.querySelectorAll('#messages .msg')].pop();
+  if(last?.dataset.ts) markRead(gid, last.dataset.ts);
+}
+
+async function openGroup(gid){
+  if(!groupList.some(g => g.id === gid)) return;
+  $('#groups').value = gid;
+  await chooseGroup(gid);
+  showTab('chat');
+}
+
+/* Bütün qruplardan yeni mesajlar (RLS yalnız üzv olduğunuz qrupları buraxır) */
+function startInbox(uid){
+  stopInbox();
+  inbox = supabase.channel(`inbox-${uid}`)
+    .on('postgres_changes', { event:'INSERT', schema:'public', table:'messages' }, ev => onIncoming(ev.new))
+    .subscribe();
+}
+function stopInbox(){
+  if(!inbox) return;
+  const c = inbox; inbox = null;
+  try{ supabase?.removeChannel(c); }catch(_){}
+}
+
+function onIncoming(m){
+  if(!m || !user || m.user_id === user.id) return;
+  if(isViewing(m.group_id)){ markRead(m.group_id, m.created_at); return; }
+  unreadBy[m.group_id] = (unreadBy[m.group_id] || 0) + 1;
+  renderUnread();
+  notifyIncoming(m);
+}
+
+function notifyIncoming(m){
+  const g = groupList.find(x => x.id === m.group_id);
+  const name = g ? g.name : 'Qrup';
+  const n = unreadBy[m.group_id] || 1;
+  if(document.visibilityState === 'visible'){
+    if(!activeGroup || activeGroup.id !== m.group_id) feed('new', `«${name}» qrupunda yeni mesaj.`);
+    toast(`«${name}»: ${n > 1 ? n + ' yeni mesaj' : 'yeni mesaj'}`);
+    beep();
+  }else{
+    // məxfilik: mesajın mətni bildirişdə göstərilmir, yalnız qrup adı və say
+    showNotif(name, n > 1 ? `${n} yeni mesaj` : 'Yeni mesaj', m.group_id);
+  }
+}
+
+async function showNotif(title, body, gid){
+  if(!('Notification' in window) || Notification.permission !== 'granted' || !notifPrefs.on) return;
+  const opts = { body, tag:'g-' + gid, renotify:true, icon:'/icon-192.png', badge:'/icon-192.png', data:{ gid } };
+  try{
+    const reg = await navigator.serviceWorker?.getRegistration?.();
+    if(reg?.showNotification) return await reg.showNotification(title, opts);
+  }catch(_){}
+  try{
+    const n = new Notification(title, opts);
+    n.onclick = () => { window.focus(); if(gid) openGroup(gid); n.close(); };
+  }catch(_){}
+}
+
+let actx = null;
+function beep(){
+  if(!notifPrefs.sound) return;
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
+    o.type = 'sine'; o.frequency.value = 880;
+    g.gain.setValueAtTime(.0001, t);
+    g.gain.exponentialRampToValueAtTime(.12, t + .02);
+    g.gain.exponentialRampToValueAtTime(.0001, t + .25);
+    o.connect(g); g.connect(actx.destination);
+    o.start(t); o.stop(t + .26);
+  }catch(_){}
+}
+
+async function askNotifPermission(){
+  if(!('Notification' in window)) return 'unsupported';
+  if(Notification.permission === 'default'){ try{ await Notification.requestPermission(); }catch(_){} }
+  return Notification.permission;
+}
+
+function refreshNotifUI(){
+  const sup = 'Notification' in window;
+  const perm = sup ? Notification.permission : 'unsupported';
+  $('#notif-hint').classList.toggle('hidden', !(sup && perm === 'default' && notifPrefs.on));
+  $('#nf-on').checked = !!notifPrefs.on;
+  $('#nf-sound').checked = !!notifPrefs.sound;
+  $('#nf-test').disabled = !sup;
+  $('#notif-status').textContent =
+      !sup ? 'Bu brauzer bildirişləri dəstəkləmir. iPhone-da əvvəlcə tətbiqi «Ana ekrana əlavə et» ilə quraşdırın.'
+    : perm === 'denied' ? 'Brauzer bildirişləri bloklayıb. Saytın ayarlarından «Bildirişlər»ə icazə verin.'
+    : perm === 'default' ? 'Bildiriş üçün hələ icazə verilməyib. Aşağıdakı xananı işarələyin və ya «Bildirişi sına» basın.'
+    : notifPrefs.on ? 'Bildirişlər açıqdır: tətbiq arxada olanda yeni mesajda xəbər veriləcək. Mətn bildirişdə göstərilmir.'
+    : 'Bildirişlər söndürülüb.';
+}
+
+$('#notif-hint-go').onclick = async () => { notifPrefs.on = true; saveNotifPrefs(); await askNotifPermission(); refreshNotifUI(); };
+$('#nf-on').onchange = async e => {
+  notifPrefs.on = e.target.checked; saveNotifPrefs();
+  if(notifPrefs.on) await askNotifPermission();
+  refreshNotifUI();
+};
+$('#nf-sound').onchange = e => { notifPrefs.sound = e.target.checked; saveNotifPrefs(); if(e.target.checked) beep(); };
+$('#nf-test').onclick = async () => {
+  if(await askNotifPermission() !== 'granted'){ refreshNotifUI(); return toast('Bildiriş üçün icazə verilməyib.'); }
+  notifPrefs.on = true; saveNotifPrefs(); refreshNotifUI();
+  await showNotif('Chatbot', 'Sınaq bildirişi', '');
+  beep();
+};
+document.addEventListener('visibilitychange', () => {
+  if(document.visibilityState !== 'visible' || !user) return;
+  settleActive();
+  if(Date.now() - lastRecount > 5000) initUnread();   // arxada qaçırılan mesajları say
+});
+
 /* ===== MESSAGES (son 200) ===== */
 async function loadMessages(token){
   const group = activeGroup;
@@ -1112,7 +1354,11 @@ async function loadMessages(token){
 
   await loadNames(group.id);
   if(token !== selectToken) return;
+  const keep = divMark.gid === group.id && !!divMark.at;   // mesajlar yenidən yüklənir: xətt öz yerində qalsın
+  const readAt = keep ? divMark.at : readMap[group.id];
   data.reverse().forEach(appendMessage);
+  if(placeDivider(readAt, !keep) && !keep) divMark = { gid: group.id, at: readAt };
+  if(isViewing(group.id)) markRead(group.id, data[data.length - 1].created_at);
 }
 
 /* ===== APPEND MESSAGE ===== */
@@ -1143,6 +1389,7 @@ function appendMessage(m){
   const row = document.createElement('div');
   row.className = 'msg ' + (own ? 'me' : 'them');
   row.dataset.message = m.id;
+  row.dataset.ts = m.created_at;
   row.dataset.day = dkey;
 
   const who = document.createElement('small');
@@ -1172,7 +1419,7 @@ function appendMessage(m){
 /* ===== SON EKRAN (SOS və ya «Təhlükədəyəm») ===== */
 async function endScreen(kind, icon, title, text){
   ended = kind;
-  if(user) await E2E.forget(user.id);
+  if(user){ await E2E.forget(user.id); try{ localStorage.removeItem(READ_KEY + user.id); }catch(_){} }
   ring = null; activeGroup = null; selectToken++;
   await stopRealtime(); await stopMembers(); await stopApproval();
   $('#app').classList.add('hidden');
@@ -1549,6 +1796,9 @@ if('serviceWorker' in navigator){
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if(!hadController || reloaded) return;
     reloaded = true; location.reload();   // yeni versiya gəldi — bir dəfə yenilə
+  });
+  navigator.serviceWorker.addEventListener('message', e => {
+    if(e.data?.type === 'open-group' && e.data.gid) openGroup(e.data.gid);   // bildirişə basıldı
   });
   navigator.serviceWorker.register('/sw.js').then(r => r.update()).catch(() => {});
 }

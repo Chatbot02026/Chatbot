@@ -1,4 +1,4 @@
-// Chatbot service worker — v3
+// Chatbot service worker — v4
 // Təhlükəsizlik: yazışmalar, Supabase, /api və admin panel HEÇ VAXT keşlənmir.
 // Yalnız tətbiqin öz statik qabığı (index.html, manifest, ikonlar) keşlənir.
 // v3: hər şey "əvvəl şəbəkə" — yeni ikon/fayl dərhal görünür,
@@ -57,4 +57,23 @@ self.addEventListener('fetch', (event) => {
       })
       .catch(() => caches.match(isNav ? '/' : req).then((hit) => hit || Response.error()))
   );
+});
+
+// Bildirişə basanda: açıq pəncərə varsa ona keç və həmin qrupu aç, yoxdursa tətbiqi aç.
+// (Bildirişin mətnində mesaj göstərilmir — yalnız qrup adı və say.)
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const gid = event.notification.data && event.notification.data.gid;
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    for (const c of all) {
+      const u = new URL(c.url);
+      if (u.origin === self.location.origin && !u.pathname.startsWith('/admin')) {
+        await c.focus();
+        c.postMessage({ type: 'open-group', gid: gid || '' });
+        return;
+      }
+    }
+    await self.clients.openWindow('/' + (gid ? '?g=' + encodeURIComponent(gid) : ''));
+  })());
 });
