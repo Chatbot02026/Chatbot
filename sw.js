@@ -4,7 +4,7 @@
 // v3: hər şey "əvvəl şəbəkə" — yeni ikon/fayl dərhal görünür,
 //     keş yalnız internet olmayanda istifadə olunur.
 
-const CACHE = 'chatbot-shell-v16';   // ad dəyişəndə köhnə keş avtomatik silinir
+const CACHE = 'chatbot-shell-v17';   // ad dəyişəndə köhnə keş avtomatik silinir
 const SHELL = [
   '/',
   '/manifest.json?v=4',

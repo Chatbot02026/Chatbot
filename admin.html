@@ -183,6 +183,16 @@ main.wide .feed{display:none}
 .msg.me{align-self:flex-end;background:#005c4b;border-top-right-radius:0}
 .msg.them{align-self:flex-start;background:#202c33;border-top-left-radius:0}
 .msg .who{display:block;font-size:12px;font-weight:600;margin-bottom:1px}
+.msg .mm{position:absolute;top:2px;right:2px;width:28px;height:28px;border:0;border-radius:50%;background:none;color:rgba(233,237,239,.55);font-size:18px;line-height:1;cursor:pointer;opacity:0;transition:opacity .15s}
+.msg:hover .mm,.msg .mm:focus-visible,.msg.acts .mm{opacity:1}
+@media(pointer:coarse){.msg .mm{opacity:.7;width:32px;height:32px}}
+.msg .macts{display:none;gap:6px;margin:6px 0 2px}
+.msg.acts .macts{display:flex}
+.msg .macts button{border:1px solid rgba(255,255,255,.2);background:rgba(0,0,0,.25);color:inherit;border-radius:8px;padding:6px 12px;font-size:13px;cursor:pointer}
+.msg .macts button.del{color:#ff8fb3;border-color:rgba(255,77,141,.5)}
+.msg .ed{font-style:italic;margin-right:6px}
+.editbar{display:flex;align-items:center;gap:10px;padding:8px 12px;border-top:1px solid rgba(255,183,3,.5);background:rgba(255,183,3,.08);color:var(--amber);font-size:13px}
+.editbar span{flex:1}
 .msg time{display:block;text-align:right;font-size:10.5px;color:rgba(233,237,239,.6);margin-top:1px}
 .day{align-self:center;margin:10px 0 6px;padding:4px 12px;border-radius:8px;background:#182229;color:#8696a0;font-size:12px;box-shadow:0 1px .5px rgba(0,0,0,.35)}
 .composer{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line)}
@@ -398,6 +408,7 @@ a,button,input,select,textarea,label,[role=tab]{touch-action:manipulation;-webki
         <div class="chatbox">
           <div class="chathead" id="chathead"></div>
           <div class="chatwrap"><div class="chat" id="chat"></div></div>
+          <div class="editbar" id="editbar" hidden><span>✎ Mesaj redaktə edilir</span><button type="button" class="btn sm" id="editCancel">Ləğv et</button></div>
           <form class="composer" id="sendForm">
             <input class="field" id="msgText" placeholder="Mesaj yazın..." autocomplete="off" required>
             <button class="btn primary" type="submit" aria-label="Göndər"><svg class="i" viewBox="0 0 24 24"><path d="M4 12 20 4l-6 16-3-7z"/></svg></button>
@@ -700,8 +711,26 @@ const api={
   async listMessages(gid){
     const {data,error}=await sb.rpc('group_messages',{p_group:gid});
     if(error){fail('Mesajlar yüklənmədi',error);return [];}
-    return Promise.all((data||[]).map(async m=>{const d=await ring.decrypt(gid,m.body);
-      return {who:NM[m.user_id]||m.email||'?',me:m.user_id===me?.id||m.from_admin,text:d.text,locked:d.state==='locked',time:ts(m.created_at)};}));
+    let rows=data||[];
+    if(rows.length&&rows[0].id===undefined){   // funksiya id qaytarmırsa, cədvəldən id-ləri götürürük (silmək/redaktə üçün)
+      const {data:t}=await sb.from('messages').select('id,body,created_at,edited_at').eq('group_id',gid);
+      const byKey={};for(const x of t||[])byKey[x.body+'|'+ts(x.created_at)]=x;
+      rows=rows.map(m=>{const x=byKey[m.body+'|'+ts(m.created_at)];return x?{...m,id:x.id,edited_at:x.edited_at}:m;});
+    }
+    return Promise.all(rows.map(async m=>{const d=await ring.decrypt(gid,m.body);
+      return {id:m.id,own:m.user_id===me?.id,edited:!!m.edited_at,who:NM[m.user_id]||m.email||'?',me:m.user_id===me?.id||m.from_admin,text:d.text,locked:d.state==='locked',time:ts(m.created_at)};}));
+  },
+  async deleteMessage(id){
+    const {error,count}=await sb.from('messages').delete({count:'exact'}).eq('id',id);
+    if(error)throw error;
+    if(count===0)throw new Error('Silinmədi (icazə yoxdur — supabase/messages_edit.sql işə salınıb?)');
+  },
+  async editMessage(gid,id,text){
+    const g=findG(gid);
+    const body=await ring.encrypt(gid,g?g.keyVersion:0,text);
+    const {data,error}=await sb.from('messages').update({body,edited_at:new Date().toISOString()}).eq('id',id).select('id');
+    if(error)throw error;
+    if(!data||!data.length)throw new Error('Redaktə olunmadı (yalnız öz mesajınızı dəyişə bilərsiniz)');
   },
   async sendMessage(gid,text){
     const g=findG(gid);
@@ -1024,14 +1053,36 @@ async function renderChat(){
   $('#chat').innerHTML=ms.length?ms.map(m=>{
     let sep='';
     if(m.time&&dayKey(m.time)!==prevDay){prevDay=dayKey(m.time);sep=`<div class="day">${esc(dayLabel(m.time))}</div>`;}
-    return sep+`<div class="msg ${m.me?'me':'them'}"${m.locked?' style="opacity:.6;font-style:italic"':''}>${m.me?'':`<span class="who" style="color:${colorOf(m.who)}">${esc(m.who)}</span>`}${esc(m.text)}${m.time?`<time>${hm(m.time)}</time>`:''}</div>`;
+    const ctl=m.id!==undefined?`<button type="button" class="mm" aria-label="Mesaj seçimləri">⋮</button><div class="macts">${m.own&&!m.locked?'<button type="button" data-edit>Redaktə et</button>':''}<button type="button" class="del" data-del>Sil</button></div>`:'';
+    return sep+`<div class="msg ${m.me?'me':'them'}" data-id="${esc(m.id??'')}" data-text="${esc(m.text)}"${m.locked?' style="opacity:.6;font-style:italic"':''}>${m.me?'':`<span class="who" style="color:${colorOf(m.who)}">${esc(m.who)}</span>`}${esc(m.text)}${m.time?`<time>${m.edited?'<span class="ed">redaktə edilib</span>':''}${hm(m.time)}</time>`:''}${ctl}</div>`;
   }).join('')
     :`<div class="empty" style="margin:auto;border:0">${I.msg}Bu qrupda hələ mesaj yoxdur. İlk mesajı siz yazın.</div>`;
   $('#chat').scrollTop=$('#chat').scrollHeight;
 }
-$('#glist').addEventListener('click',e=>{const b=e.target.closest('.gitem');if(!b)return;curGroup=b.dataset.g;renderChat();$('#msgText').focus();});
+$('#glist').addEventListener('click',e=>{const b=e.target.closest('.gitem');if(!b)return;if(admEdit)cancelAdmEdit();curGroup=b.dataset.g;renderChat();$('#msgText').focus();});
+let admEdit=null;
+function cancelAdmEdit(){admEdit=null;$('#editbar').hidden=true;$('#msgText').value='';}
+$('#editCancel').addEventListener('click',cancelAdmEdit);
+$('#chat').addEventListener('click',async e=>{
+  const row=e.target.closest('.msg');if(!row)return;
+  if(e.target.closest('.mm')){const on=!row.classList.contains('acts');document.querySelectorAll('#chat .msg.acts').forEach(r=>r.classList.remove('acts'));row.classList.toggle('acts',on);return;}
+  if(e.target.closest('[data-edit]')){row.classList.remove('acts');admEdit={id:row.dataset.id,gid:curGroup};$('#editbar').hidden=false;const f=$('#msgText');f.value=row.dataset.text;f.focus();return;}
+  if(e.target.closest('[data-del]')){
+    row.classList.remove('acts');
+    if(!confirm('Bu mesaj hamı üçün silinsin? Geri qaytarmaq mümkün deyil.'))return;
+    try{await api.deleteMessage(row.dataset.id);if(admEdit&&admEdit.id===row.dataset.id)cancelAdmEdit();toast('Mesaj silindi');}
+    catch(x){fail('Mesaj silinmədi',x);}
+    refresh();
+  }
+});
 $('#sendForm').addEventListener('submit',async e=>{
   e.preventDefault();const t=$('#msgText').value.trim();if(!t||!curGroup)return;
+  if(admEdit){
+    const ed=admEdit;
+    try{await api.editMessage(ed.gid,ed.id,t);cancelAdmEdit();toast('Mesaj redaktə edildi');}
+    catch(x){fail('Redaktə olunmadı',x);}
+    refresh();return;
+  }
   try{await api.sendMessage(curGroup,t);$('#msgText').value='';}
   catch(x){x.code==='no_group_key'?toast('Bu qrupun açarı yoxdur — səhifəni yeniləyin.'):fail('Mesaj göndərilmədi',x);}
   refresh();
