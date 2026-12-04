@@ -2,7 +2,14 @@
 <html lang="az">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#000">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Chatbot Admin">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="format-detection" content="telephone=no">
 <title>Chatbot — Admin paneli</title>
 <link rel="manifest" href="/admin-manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3">
@@ -20,7 +27,7 @@
 html,body{height:100%}
 body{background:var(--bg);color:var(--text);font:400 15px/1.5 Sora,system-ui,sans-serif;overflow-x:hidden}
 #net{position:fixed;inset:0;width:100%;height:100%;z-index:0}
-button,input,select{font:inherit;color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
 :focus-visible{outline:2px solid var(--cyan);outline-offset:2px}
 .glass{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
 .btn{border:1px solid var(--line);background:rgba(255,255,255,.04);padding:9px 16px;border-radius:var(--r-sm);cursor:pointer;transition:background .15s,border-color .15s;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
@@ -235,7 +242,7 @@ main.wide .feed{display:none}
 .alert small{color:var(--muted);font-size:12px}
 [hidden]{display:none!important}
 
-@media(max-width:1000px){main{grid-template-columns:1fr}.feed{order:2}}
+@media(max-width:1000px){main{grid-template-columns:minmax(0,1fr)}.feed{order:2}}
 @media(max-width:720px){
   #app{grid-template-columns:1fr;grid-template-rows:64px auto 1fr;padding:10px;gap:10px}
   nav{flex-direction:row;overflow-x:auto}
@@ -255,6 +262,33 @@ main.wide .feed{display:none}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}.timer.hot{animation:none}}
 img.logo{object-fit:cover;background:#000}
+
+/* ===== MOBİL: iOS / Android ===== */
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%;overscroll-behavior-y:contain}
+a,button,input,select,textarea,label,[role=tab]{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#app{padding-bottom:max(16px,env(safe-area-inset-bottom));padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+#toast{bottom:max(20px,calc(env(safe-area-inset-bottom) + 12px))}
+@media(pointer:coarse){
+  input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px}   /* iOS fokusda səhifəni böyütməsin */
+  .btn{min-height:44px}
+  .btn.sm{min-height:40px;padding:8px 14px}
+  nav button,.seg button{min-height:44px}
+  .iconbtn{min-width:40px;min-height:40px}
+  #profList a{display:inline-block;padding:12px 0}
+}
+@media(max-width:720px){
+  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto 1fr;padding-top:max(10px,env(safe-area-inset-top));padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right))}
+  header{padding:8px 12px;min-height:56px;gap:8px}
+  nav{scrollbar-width:none;-webkit-overflow-scrolling:touch}
+  nav::-webkit-scrollbar{display:none}
+  nav button{flex:none}
+  .stats{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .stat{padding:10px 12px;gap:2px;flex-direction:column;align-items:flex-start}
+  .stat .ic{display:none}
+  .stat strong{font-size:20px}
+  .stat span{font-size:12px}
+}
+@media(max-width:420px){header .brand small{display:none}}
 .login-card img.logo{background:#000}
 </style>
 </head>
