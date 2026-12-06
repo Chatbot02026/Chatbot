@@ -234,6 +234,30 @@ a,button,input,select,textarea,label,[role=tab]{touch-action:manipulation;-webki
 }
 @media(max-width:420px){.avatar{display:none}}
 
+/* ===== QRUPLAR SİYAHISI və AYRICA ÇAT SƏHİFƏSİ ===== */
+#groups{display:none!important}
+.grouplist{display:flex;flex-direction:column;gap:10px;margin-top:6px}
+.gcard{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:12px 14px;border-radius:18px;border:1px solid var(--line);background:rgba(0,0,0,.35);cursor:pointer;transition:background .15s,border-color .15s}
+.gcard:hover,.gcard:active{background:rgba(0,230,118,.08);border-color:rgba(0,230,118,.55)}
+.gav{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:18px;color:var(--cyan);border:2px solid rgba(0,230,118,.6);background:radial-gradient(circle at 30% 25%,rgba(0,230,118,.25),rgba(0,0,0,.6))}
+.gcard .gm{flex:1;min-width:0;display:flex;flex-direction:column}
+.gcard .gm b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gcard .gm small{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gcard.has small{color:var(--cyan)}
+.gbadge{flex:none;min-width:24px;height:24px;border-radius:12px;padding:0 7px;display:grid;place-items:center;background:var(--cyan);color:#00170a;font-weight:700;font-size:12px}
+.gchev{flex:none;color:var(--muted);font-size:20px}
+.chathd{display:flex;align-items:center;gap:12px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line)}
+.chathd .back{flex:none;width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.35);font-size:22px;line-height:1;cursor:pointer}
+.chathd .gav{width:42px;height:42px;font-size:16px}
+.chathd .gt{flex:1;min-width:0;display:flex;flex-direction:column}
+.chathd .gt b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chathd .gt small{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#room-members:empty{display:none}
+#app.inchat .stats{display:none}
+#app.inchat .feed{display:none}
+#app.inchat .chat{height:clamp(320px,calc(100dvh - 380px),760px)}
+@media(max-width:720px){.chathd .secure{display:none}}
+
 /* ===== ALT NAVİQASİYA (telefon): Söhbət / Qrupa qoşul / Məlumatlarım ===== */
 @media(max-width:720px){
   #app{grid-template-rows:auto 1fr;padding-bottom:calc(86px + env(safe-area-inset-bottom))}
@@ -357,7 +381,7 @@ a,button,input,select,textarea,label,[role=tab]{touch-action:manipulation;-webki
   </header>
 
   <nav class="glass" role="tablist" aria-label="Bölmələr">
-    <button role="tab" data-tab="chat" aria-selected="true"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Söhbət<span class="count" id="unread" hidden>0</span></button>
+    <button role="tab" data-tab="chat" aria-selected="true"><svg class="i" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/></svg>Qruplar<span class="count" id="unread" hidden>0</span></button>
     <button role="tab" data-tab="join" aria-selected="false"><svg class="i" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.6 2.9-6 6.5-6s6.5 2.4 6.5 6M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2.2.6 3.5 2.4 3.5 5.5"/></svg>Qrupa qoşul</button>
     <button role="tab" data-tab="profile" aria-selected="false"><svg class="i" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="12" cy="10" r="2.5"/><path d="M7.5 17c.6-2 2.4-3 4.5-3s3.9 1 4.5 3"/></svg>Məlumatlarım</button>
   </nav>
@@ -370,37 +394,47 @@ a,button,input,select,textarea,label,[role=tab]{touch-action:manipulation;-webki
     </div>
 
     <section class="panel glass" id="tab-chat">
-      <div class="panel-head">
-        <div>
-          <h2>Qrup çatı: <span id="room-name">Qrup seçin</span></h2>
-          <p class="sub" id="room-info">Söhbətə qoşulmaq üçün qrup seçin.</p>
+      <!-- 1) Qruplar siyahısı -->
+      <div id="gl-view">
+        <div class="panel-head">
+          <div>
+            <h2>Qruplar</h2>
+            <p class="sub">Söhbətə girmək üçün qrupa toxunun.</p>
+          </div>
+          <button class="btn sm" id="act-msgs" type="button">Yenilə</button>
         </div>
-        <span class="secure">Təhlükəsiz</span>
+
+        <div class="note hidden" id="profile-hint">✎ Adınız qrupda görünsün deyə <button type="button" class="btn sm primary" id="profile-hint-go">Məlumatlarım</button> bölməsini doldurun.</div>
+        <div class="note hidden" id="notif-hint">🔔 Yeni mesaj gələndə xəbər tutmaq üçün <button type="button" class="btn sm primary" id="notif-hint-go">Bildirişləri aç</button></div>
+
+        <div id="grouplist" class="grouplist" role="list"><div class="empty">Qruplar yüklənir...</div></div>
+        <select id="groups" aria-label="Qrup" tabindex="-1" aria-hidden="true"><option value="">Qrup seçin</option></select>
       </div>
 
-      <div class="row">
-        <select class="field" id="groups" aria-label="Qrup"><option value="">Qrup seçin</option></select>
-        <button class="btn" id="act-msgs" type="button">Yenilə</button>
+      <!-- 2) Seçilmiş qrupun ayrıca çat səhifəsi -->
+      <div id="chat-view" hidden>
+        <div class="chathd">
+          <button type="button" class="back" id="chat-back" aria-label="Qruplara qayıt">←</button>
+          <span class="gav" id="room-av" aria-hidden="true">?</span>
+          <div class="gt"><b id="room-name">Qrup seçin</b><small id="room-info">Söhbətə qoşulmaq üçün qrup seçin.</small><small id="room-members"></small></div>
+          <span class="secure">Təhlükəsiz</span>
+        </div>
+
+        <div class="chatwrap"><div id="messages" class="chat"><div class="empty">Mesajları görmək üçün qrup seçin.</div></div></div>
+
+        <div class="editbar hidden" id="editbar"><span>✎ Mesaj redaktə edilir</span><button type="button" class="btn sm" id="edit-cancel">Ləğv et</button></div>
+        <form id="message-form" class="row">
+          <input class="field" id="message" maxlength="4000" autocomplete="off" placeholder="Mesaj yazın..." required>
+          <button class="btn primary" type="submit" aria-label="Mesaj göndər">Göndər</button>
+        </form>
+
+        <div class="note">🔒 Mesajlar cihazınızda şifrələnir. Server yalnız şifrəli mətni saxlayır — oxuya bilənlər qrup üzvləri və admindir.</div>
       </div>
-
-      <div class="note hidden" id="profile-hint">✎ Adınız qrupda görünsün deyə <button type="button" class="btn sm primary" id="profile-hint-go">Məlumatlarım</button> bölməsini doldurun.</div>
-
-      <div class="note hidden" id="notif-hint">🔔 Yeni mesaj gələndə xəbər tutmaq üçün <button type="button" class="btn sm primary" id="notif-hint-go">Bildirişləri aç</button></div>
-
-      <div class="chatwrap"><div id="messages" class="chat"><div class="empty">Mesajları görmək üçün qrup seçin.</div></div></div>
-
-      <div class="editbar hidden" id="editbar"><span>✎ Mesaj redaktə edilir</span><button type="button" class="btn sm" id="edit-cancel">Ləğv et</button></div>
-      <form id="message-form" class="row">
-        <input class="field" id="message" maxlength="4000" autocomplete="off" placeholder="Mesaj yazın..." required>
-        <button class="btn primary" type="submit" aria-label="Mesaj göndər">Göndər</button>
-      </form>
-
-      <div class="note">🔒 Mesajlar cihazınızda şifrələnir. Server yalnız şifrəli mətni saxlayır — oxuya bilənlər qrup üzvləri və admindir.</div>
     </section>
 
     <section class="panel glass" id="tab-join" hidden>
       <h2>Chatbotun qrup kodunu daxil edin</h2>
-      <p class="sub">Hesabınız təsdiqlənib. Admindən aldığınız qrup kodunu yazın — admin qəbul edəndən sonra qrup «Söhbət» bölməsində görünəcək.</p>
+      <p class="sub">Hesabınız təsdiqlənib. Admindən aldığınız qrup kodunu yazın — admin qəbul edəndən sonra qrup «Qruplar» bölməsində görünəcək.</p>
       <form id="join-form" class="row">
         <input class="field" id="invite" required placeholder="Qrup kodu" autocomplete="off">
         <button class="btn primary" type="submit" style="white-space:nowrap">Qoşul</button>
@@ -474,7 +508,8 @@ setTimeout(function(){
 let createClient, SUPABASE_URL, SUPABASE_ANON_KEY, E2E;
 try{ ({ createClient } = await import('https://esm.sh/@supabase/supabase-js@2')); }
 catch(e){ window.__fatal('Supabase kitabxanası yüklənmədi — internet bağlantısını yoxlayın.'); throw e; }
-try{ ({ SUPABASE_URL, SUPABASE_ANON_KEY } = await import('/supabase-config.js')); }
+let VAPID_PUBLIC_KEY = '';
+try{ ({ SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY = '' } = await import('/supabase-config.js')); }
 catch(e){ window.__fatal('supabase-config.js tapılmadı.'); throw e; }
 try{ E2E = await import('/e2e.js?v=5'); }
 catch(e){ window.__fatal('e2e.js tapılmadı.'); throw e; }
@@ -722,7 +757,10 @@ function showTab(name){
     }
   }
 }
-document.querySelectorAll('nav [role=tab]').forEach(b => b.onclick = () => showTab(b.dataset.tab));
+document.querySelectorAll('nav [role=tab]').forEach(b => b.onclick = () => {
+  if(b.dataset.tab === 'chat' && tab === 'chat' && !$('#chat-view').hidden) return closeChat();   // aktiv «Qruplar»a yenidən toxunmaq siyahıya qaytarır
+  showTab(b.dataset.tab);
+});
 
 /* ===== SON FƏALİYYƏT LENTİ ===== */
 const FEED_LABELS = { sys:'Sistem', ok:'Üzvlük', warn:'Xəbərdarlıq', new:'Mesaj' };
@@ -861,7 +899,7 @@ async function gate(u, manual = false){
   const { data:isAdm } = await supabase.rpc('is_admin');
   if(currentUid !== u.id) return;
   if(isAdm === true){
-    await supabase.auth.signOut();
+    await signOutClean();
     setTimeout(() => {
       $('#auth-err').innerHTML = 'Bu hesab yalnız admin paneli üçündür. <a href="/admin" style="color:var(--cyan)">Admin panelə keç →</a>';
       toast('Admin hesabı ilə burada daxil olmaq olmaz.');
@@ -926,6 +964,7 @@ function showMainApp(u, justApproved){
   renderProfile();
   loadReadMap(u.id);
   startInbox(u.id);
+  ensurePush();
   refreshNotifUI();
   showTab('chat');
   loadProfile();
@@ -987,6 +1026,8 @@ function showAuth(session){
     selectToken++;
     stopRealtime();
     $('#groups').innerHTML = '<option value="">Qrup seçin</option>';
+    setChatView(false);
+    renderGroupCards();
     $('#st-groups').textContent = '0';
     resetRoom();
   }
@@ -1029,8 +1070,44 @@ async function loadGroups(){
     showTab('join');
     $('#invite').focus();
   }else{
-    resetRoom('Qrup seçin', 'Söhbətə qoşulmaq üçün qrup seçin.', 'Yuxarıdakı siyahıdan qrup seçin.');
+    resetRoom('Qrup seçin', 'Söhbətə qoşulmaq üçün qrup seçin.', 'Siyahıdan qrup seçin.');
   }
+}
+
+/* ===== QRUPLAR SİYAHISI ⇄ ÇAT SƏHİFƏSİ ===== */
+function setChatView(on){
+  $('#gl-view').hidden = on;
+  $('#chat-view').hidden = !on;
+  $('#app').classList.toggle('inchat', on);
+  if(on){
+    if(!history.state?.chat) history.pushState({ chat:true }, '');   // Android «geri» düyməsi siyahıya qaytarsın
+    window.scrollTo(0, 0);
+  }
+}
+function closeChat(){ $('#groups').value = ''; chooseGroup(''); }
+$('#chat-back').onclick = () => history.state?.chat ? history.back() : closeChat();
+addEventListener('popstate', () => { if(!$('#chat-view').hidden) closeChat(); });
+
+function renderGroupCards(){
+  const box = $('#grouplist');
+  if(!box) return;
+  if(!groupList.length){ box.innerHTML = '<div class="empty">Hələ qrup yoxdur. «Qrupa qoşul» bölməsindən kod daxil edin.</div>'; return; }
+  box.innerHTML = groupList.map(g => {
+    const n = unreadBy[g.id] || 0;
+    return `<button type="button" class="gcard${n ? ' has' : ''}" role="listitem" data-g="${safe(g.id)}">
+      <span class="gav" aria-hidden="true">${safe((g.name || '?').trim().charAt(0).toUpperCase() || '?')}</span>
+      <span class="gm"><b>${safe(g.name)}</b><small>${n ? `${n > 99 ? '99+' : n} yeni mesaj` : '🔒 Şifrəli söhbət'}</small></span>
+      ${n ? `<span class="gbadge">${n > 99 ? '99+' : n}</span>` : '<span class="gchev" aria-hidden="true">›</span>'}
+    </button>`;
+  }).join('');
+}
+$('#grouplist').addEventListener('click', e => {
+  const c = e.target.closest('[data-g]');
+  if(c) openGroup(c.dataset.g);
+});
+function renderMembersLine(){
+  const list = Object.entries(names).map(([id, n]) => id === user?.id ? 'Siz' : n);
+  $('#room-members').textContent = list.join(', ');
 }
 
 /* ===== GROUP SEÇ ===== */
@@ -1041,9 +1118,20 @@ async function chooseGroup(id){
 
   if(!id){
     activeGroup = null;
+    setChatView(false);
     resetRoom();
+    renderUnread();
     return;
   }
+
+  const gl = groupList.find(x => x.id === id);
+  if(gl){
+    $('#room-name').textContent = gl.name;
+    $('#room-av').textContent = (gl.name || '?').trim().charAt(0).toUpperCase() || '?';
+    $('#room-info').textContent = '🔒 Uçdan-uca şifrəli söhbət';
+    $('#room-members').textContent = '';
+  }
+  setChatView(true);
 
   const { data:g, error } = await supabase
     .from('groups')
@@ -1058,6 +1146,7 @@ async function chooseGroup(id){
   if(divMark.gid !== g.id) divMark = { gid:null, at:null };
   names = {}; askedFor.clear();
   $('#room-name').textContent = g.name;
+  $('#room-av').textContent = (g.name || '?').trim().charAt(0).toUpperCase() || '?';
   $('#room-info').textContent = '🔒 Uçdan-uca şifrəli söhbət';
 
   // Realtime əvvəl qoşulur, sonra tarixçə yüklənir
@@ -1129,6 +1218,7 @@ async function loadNames(gid){
   if(activeGroup?.id !== gid) return;
   for(const r of data || []) names[r.user_id] = r.full_name;
   relabel();
+  renderMembersLine();
 }
 
 function relabel(){
@@ -1220,7 +1310,7 @@ const tsNum = v => { const n = Date.parse(v); return Number.isFinite(n) ? n : 0;
 /* qrup ekranda həqiqətən görünürmü (söhbət bölməsi açıq, səhifə önda) */
 function isViewing(gid){
   return !!activeGroup && activeGroup.id === gid && tab === 'chat' &&
-         document.visibilityState === 'visible' && !$('#app').classList.contains('hidden');
+         document.visibilityState === 'visible' && !$('#chat-view').hidden && !$('#app').classList.contains('hidden');
 }
 
 function renderUnread(){
@@ -1237,6 +1327,7 @@ function renderUnread(){
     const n = unreadBy[o.value] || 0;
     o.textContent = (g ? g.name : o.textContent.split('  ·  ')[0]) + (n ? `  ·  ${n > 99 ? '99+' : n} yeni` : '');
   });
+  renderGroupCards();
 }
 
 function markRead(gid, ts){
@@ -1345,7 +1436,7 @@ function notifyIncoming(m){
 
 async function showNotif(title, body, gid){
   if(!('Notification' in window) || Notification.permission !== 'granted' || !notifPrefs.on) return;
-  const opts = { body, tag:'g-' + gid, renotify:true, icon:'/icon-192.png', badge:'/icon-192.png', data:{ gid } };
+  const opts = { body, tag:'chatbot-msg', renotify:true, icon:'/icon-192.png', badge:'/icon-192.png', data:{ gid } };
   try{
     const reg = await navigator.serviceWorker?.getRegistration?.();
     if(reg?.showNotification) return await reg.showNotification(title, opts);
@@ -1374,7 +1465,39 @@ function beep(){
 async function askNotifPermission(){
   if(!('Notification' in window)) return 'unsupported';
   if(Notification.permission === 'default'){ try{ await Notification.requestPermission(); }catch(_){} }
+  if(Notification.permission === 'granted') ensurePush();
   return Notification.permission;
+}
+
+/* ===== PUSH: tətbiq bağlı olsa da yeni mesajda bildiriş (Web Push) =====
+   Server (Edge Function) hər yeni mesajda bu cihaza «boş» push göndərir; sw.js bildirişi göstərir.
+   Mesajın mətni heç vaxt push ilə getmir. */
+const urlB64 = v => { v = v.replace(/-/g, '+').replace(/_/g, '/'); while(v.length % 4) v += '='; return Uint8Array.from(atob(v), c => c.charCodeAt(0)); };
+async function ensurePush(){
+  if(!VAPID_PUBLIC_KEY || !user || !notifPrefs.on) return;
+  if(!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window) || Notification.permission !== 'granted') return;
+  try{
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if(!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:urlB64(VAPID_PUBLIC_KEY) });
+    const j = sub.toJSON();
+    const { error } = await supabase.rpc('save_push_subscription', { p_endpoint:j.endpoint, p_p256dh:j.keys.p256dh, p_auth:j.keys.auth });
+    if(error) console.warn('push abunəliyi saxlanmadı:', error.message);
+  }catch(e){ console.warn('push:', e.message); }
+}
+/* çıxışda/söndürəndə: bu cihaz başqa hesabın bildirişini almasın */
+async function dropPush(unsubscribe){
+  try{
+    const reg = await navigator.serviceWorker?.getRegistration?.();
+    const sub = await reg?.pushManager?.getSubscription();
+    if(!sub) return;
+    await supabase.rpc('drop_push_subscription', { p_endpoint:sub.endpoint });
+    if(unsubscribe) await sub.unsubscribe();
+  }catch(_){}
+}
+async function signOutClean(){
+  await Promise.race([dropPush(true), new Promise(r => setTimeout(r, 2500))]);
+  return supabase.auth.signOut();
 }
 
 function refreshNotifUI(){
@@ -1396,7 +1519,7 @@ function refreshNotifUI(){
 $('#notif-hint-go').onclick = async () => { notifPrefs.on = true; saveNotifPrefs(); await askNotifPermission(); refreshNotifUI(); };
 $('#nf-on').onchange = async e => {
   notifPrefs.on = e.target.checked; saveNotifPrefs();
-  if(notifPrefs.on) await askNotifPermission();
+  if(notifPrefs.on) await askNotifPermission(); else dropPush(true);
   refreshNotifUI();
 };
 $('#nf-sound').onchange = e => { notifPrefs.sound = e.target.checked; saveNotifPrefs(); if(e.target.checked) beep(); };
@@ -1597,7 +1720,7 @@ async function endScreen(kind, icon, title, text){
   $('#end-icon').textContent = icon;
   $('#end-title').textContent = title;
   $('#end-text').textContent = text;
-  try{ await supabase.auth.signOut(); }catch(_){}
+  try{ await signOutClean(); }catch(_){}
   try{ localStorage.removeItem('chatbot-user-auth'); }catch(_){}
 }
 
@@ -1836,7 +1959,7 @@ if(!configured){
   async function signOutAll(){
     if(user) await E2E.forget(user.id);
     ring = null;
-    await supabase.auth.signOut();
+    await signOutClean();
     toast('Hesabdan çıxış edildi.');
   }
   $('#pending-out').onclick = signOutAll;

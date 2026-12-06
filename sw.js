@@ -4,7 +4,7 @@
 // v3: hər şey "əvvəl şəbəkə" — yeni ikon/fayl dərhal görünür,
 //     keş yalnız internet olmayanda istifadə olunur.
 
-const CACHE = 'chatbot-shell-v19';   // ad dəyişəndə köhnə keş avtomatik silinir
+const CACHE = 'chatbot-shell-v20';   // ad dəyişəndə köhnə keş avtomatik silinir
 const SHELL = [
   '/',
   '/manifest.json?v=4',
@@ -75,5 +75,23 @@ self.addEventListener('notificationclick', (event) => {
       }
     }
     await self.clients.openWindow('/' + (gid ? '?g=' + encodeURIComponent(gid) : ''));
+  })());
+});
+
+// Web Push: server yeni mesajda «boş» push göndərir (mətn yoxdur). Səhifə açıq və öndə isə
+// tətbiqin özü artıq xəbər verir, ona görə bildiriş göstərmirik; əks halda göstəririk.
+self.addEventListener('push', (event) => {
+  event.waitUntil((async () => {
+    const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+    const seen = all.some((c) => c.visibilityState === 'visible' && !new URL(c.url).pathname.startsWith('/admin'));
+    if (seen) return;
+    await self.registration.showNotification('Chatbot', {
+      body: 'Qrupda yeni mesaj var.',
+      tag: 'chatbot-msg',
+      renotify: true,
+      icon: '/icon-192.png?v=3',
+      badge: '/icon-192.png?v=3',
+      data: { gid: '' },
+    });
   })());
 });
