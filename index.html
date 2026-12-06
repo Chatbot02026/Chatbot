@@ -237,18 +237,39 @@ a,button,input,select,textarea,label,[role=tab]{touch-action:manipulation;-webki
 /* ===== QRUPLAR SİYAHISI və AYRICA ÇAT SƏHİFƏSİ ===== */
 #groups{display:none!important}
 .grouplist{display:flex;flex-direction:column;gap:10px;margin-top:6px}
-.gcard{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:12px 14px;border-radius:18px;border:1px solid var(--line);background:rgba(0,0,0,.35);cursor:pointer;transition:background .15s,border-color .15s}
-.gcard:hover,.gcard:active{background:rgba(0,230,118,.08);border-color:rgba(0,230,118,.55)}
-.gav{flex:none;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:18px;color:var(--cyan);border:2px solid rgba(0,230,118,.6);background:radial-gradient(circle at 30% 25%,rgba(0,230,118,.25),rgba(0,0,0,.6))}
+.lh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.iconbtn{flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.35);display:grid;place-items:center;cursor:pointer;color:var(--cyan)}
+.gsearch{display:flex;align-items:center;gap:10px;padding:0 16px;height:50px;border-radius:16px;border:1px solid var(--line);background:rgba(0,0,0,.45);color:var(--muted);margin-bottom:14px}
+.gsearch input{flex:1;min-width:0;border:0;outline:0;background:none;font-size:16px;color:var(--text)}
+.gsearch:focus-within{border-color:rgba(0,230,118,.6)}
+.grouplist{gap:6px}
+.gcard{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:11px 12px;border-radius:20px;border:1px solid transparent;background:transparent;cursor:pointer;transition:background .15s,border-color .15s}
+.gcard:first-child{border-color:rgba(0,230,118,.7);background:rgba(0,230,118,.07);box-shadow:0 0 18px rgba(0,230,118,.25)}
+.gcard:hover,.gcard:active{background:rgba(0,230,118,.1);border-color:rgba(0,230,118,.55)}
+.gcard .gl{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.gcard .gl time{flex:none;font-size:12.5px;color:var(--muted)}
+.gcard.has .gl time{color:var(--cyan)}
+.gcard .gp{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:24px}
+.gcard .gp small{flex:1;min-width:0}
+.gav svg{width:56%;height:56%}
+.gav{flex:none;width:54px;height:54px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:18px;color:var(--cyan);border:2px solid rgba(0,230,118,.6);background:radial-gradient(circle at 30% 25%,rgba(0,230,118,.25),rgba(0,0,0,.6))}
 .gcard .gm{flex:1;min-width:0;display:flex;flex-direction:column}
-.gcard .gm b{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gcard .gm b{font-size:16.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
 .gcard .gm small{color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gcard.has small{color:var(--cyan)}
 .gbadge{flex:none;min-width:24px;height:24px;border-radius:12px;padding:0 7px;display:grid;place-items:center;background:var(--cyan);color:#00170a;font-weight:700;font-size:12px}
 .gchev{flex:none;color:var(--muted);font-size:20px}
+.msg{border-radius:18px;padding:8px 12px 6px}
+.msg.me{background:linear-gradient(#0c7a48,#066239);border-bottom-right-radius:5px;border-top-right-radius:18px}
+.msg.them{background:#101c17;border:1px solid rgba(0,230,118,.18);border-bottom-left-radius:5px;border-top-left-radius:18px}
+.msg.me time::after{content:" ✓✓";color:#7dffb4}
+#message-form{align-items:center}
+#message-form .field{border-radius:26px;height:48px;padding:0 18px}
+#message-form .btn.primary{width:50px;height:50px;border-radius:50%;padding:0;font-size:0;background:var(--cyan);border-color:var(--cyan);display:grid;place-items:center}
+#message-form .btn.primary::before{content:"";width:22px;height:22px;background:#00170a;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 11.5 21 3l-8.5 18-2.2-7.3z'/%3E%3C/svg%3E") center/contain no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M3 11.5 21 3l-8.5 18-2.2-7.3z'/%3E%3C/svg%3E") center/contain no-repeat}
 .chathd{display:flex;align-items:center;gap:12px;padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid var(--line)}
 .chathd .back{flex:none;width:42px;height:42px;border-radius:12px;border:1px solid var(--line);background:rgba(0,0,0,.35);font-size:22px;line-height:1;cursor:pointer}
-.chathd .gav{width:42px;height:42px;font-size:16px}
+.chathd .gav{width:46px;height:46px;font-size:16px}
 .chathd .gt{flex:1;min-width:0;display:flex;flex-direction:column}
 .chathd .gt b{font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .chathd .gt small{color:var(--muted);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -256,7 +277,7 @@ a,button,input,select,textarea,label,[role=tab]{touch-action:manipulation;-webki
 #app.inchat .stats{display:none}
 #app.inchat .feed{display:none}
 #app.inchat .chat{height:clamp(320px,calc(100dvh - 380px),760px)}
-@media(max-width:720px){.chathd .secure{display:none}}
+@media(max-width:720px){.chathd .secure{display:none}.stats{display:none}}
 
 /* ===== ALT NAVİQASİYA (telefon): Söhbət / Qrupa qoşul / Məlumatlarım ===== */
 @media(max-width:720px){
@@ -396,13 +417,11 @@ a,button,input,select,textarea,label,[role=tab]{touch-action:manipulation;-webki
     <section class="panel glass" id="tab-chat">
       <!-- 1) Qruplar siyahısı -->
       <div id="gl-view">
-        <div class="panel-head">
-          <div>
-            <h2>Qruplar</h2>
-            <p class="sub">Söhbətə girmək üçün qrupa toxunun.</p>
-          </div>
-          <button class="btn sm" id="act-msgs" type="button">Yenilə</button>
+        <div class="lh">
+          <div><h2>Qruplar</h2><p class="sub">Söhbətə girmək üçün qrupa toxunun.</p></div>
+          <button class="iconbtn" id="act-msgs" type="button" aria-label="Yenilə" title="Yenilə"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg></button>
         </div>
+        <label class="gsearch"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="gsearch" type="search" placeholder="Qruplar axtar..." autocomplete="off" aria-label="Qruplar axtar"></label>
 
         <div class="note hidden" id="profile-hint">✎ Adınız qrupda görünsün deyə <button type="button" class="btn sm primary" id="profile-hint-go">Məlumatlarım</button> bölməsini doldurun.</div>
         <div class="note hidden" id="notif-hint">🔔 Yeni mesaj gələndə xəbər tutmaq üçün <button type="button" class="btn sm primary" id="notif-hint-go">Bildirişləri aç</button></div>
@@ -415,7 +434,7 @@ a,button,input,select,textarea,label,[role=tab]{touch-action:manipulation;-webki
       <div id="chat-view" hidden>
         <div class="chathd">
           <button type="button" class="back" id="chat-back" aria-label="Qruplara qayıt">←</button>
-          <span class="gav" id="room-av" aria-hidden="true">?</span>
+          <span class="gav" id="room-av" aria-hidden="true"></span>
           <div class="gt"><b id="room-name">Qrup seçin</b><small id="room-info">Söhbətə qoşulmaq üçün qrup seçin.</small><small id="room-members"></small></div>
           <span class="secure">Təhlükəsiz</span>
         </div>
@@ -1022,7 +1041,7 @@ function showAuth(session){
     stopMembers();
     activeGroup = null;
     profile = null; names = {}; askedFor.clear();
-    unreadBy = {}; readMap = {}; groupList = []; renderUnread();
+    unreadBy = {}; readMap = {}; groupList = []; previews = {}; for(const k in nameCache) delete nameCache[k]; renderUnread();
     selectToken++;
     stopRealtime();
     $('#groups').innerHTML = '<option value="">Qrup seçin</option>';
@@ -1051,6 +1070,7 @@ async function loadGroups(){
   groupList = data || [];
   renderUnread();
   initUnread();
+  loadAllPreviews();
   if(pendingOpenGid && groupList.some(g => g.id === pendingOpenGid)){
     const gid = pendingOpenGid; pendingOpenGid = null;
     setTimeout(() => openGroup(gid), 0);
@@ -1088,19 +1108,67 @@ function closeChat(){ $('#groups').value = ''; chooseGroup(''); }
 $('#chat-back').onclick = () => history.state?.chat ? history.back() : closeChat();
 addEventListener('popstate', () => { if(!$('#chat-view').hidden) closeChat(); });
 
+/* son mesajın önizləməsi (yalnız bu cihazda deşifrə olunur) */
+let previews = {};            // group_id -> { text, ts, uid }
+const nameCache = {};         // group_id -> { user_id: ad }
+const PEOPLE_SVG = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="8" r="3.2"/><path d="M5.5 19c0-3.4 2.9-5.4 6.5-5.4s6.5 2 6.5 5.4z"/><circle cx="5.4" cy="9.6" r="2.1"/><circle cx="18.6" cy="9.6" r="2.1"/></svg>';
+function fmtListTime(iso){
+  const t = tsNum(iso); if(!t) return '';
+  const d = new Date(t), now = new Date();
+  const day0 = x => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diff = Math.round((day0(now) - day0(d)) / 86400000);
+  if(diff <= 0) return d.toLocaleTimeString('az-AZ', { hour:'2-digit', minute:'2-digit' });
+  if(diff === 1) return 'Dünən';
+  return d.toLocaleDateString('az-AZ', { day:'2-digit', month:'2-digit' });
+}
+const previewTimers = {};
+function refreshPreviewSoon(gid){
+  if(!gid || previewTimers[gid]) return;
+  previewTimers[gid] = setTimeout(() => { delete previewTimers[gid]; loadPreview(gid); }, 700);
+}
+async function loadPreview(gid){
+  if(!user) return;
+  try{
+    const { data, error } = await supabase.from('messages').select('user_id,body,created_at')
+      .eq('group_id', gid).order('created_at', { ascending:false }).limit(1);
+    if(error) return;
+    const m = data?.[0];
+    if(!m){ delete previews[gid]; return renderGroupCards(); }
+    const d = ring ? await ring.decrypt(gid, m.body) : { text:'🔒 Şifrəli mesaj', state:'locked' };
+    if(m.user_id !== user.id && !nameCache[gid]){
+      nameCache[gid] = {};
+      const r = await supabase.rpc('group_member_names', { p_group: gid });
+      for(const x of r?.data || []) nameCache[gid][x.user_id] = x.full_name;
+    }
+    const who = m.user_id === user.id ? 'Siz' : (nameCache[gid]?.[m.user_id] || '');
+    previews[gid] = { text:d.text, ts:m.created_at, uid:m.user_id, who };
+    renderGroupCards();
+  }catch(_){}
+}
+function loadAllPreviews(){ groupList.forEach(g => loadPreview(g.id)); }
+
 function renderGroupCards(){
   const box = $('#grouplist');
   if(!box) return;
   if(!groupList.length){ box.innerHTML = '<div class="empty">Hələ qrup yoxdur. «Qrupa qoşul» bölməsindən kod daxil edin.</div>'; return; }
-  box.innerHTML = groupList.map(g => {
-    const n = unreadBy[g.id] || 0;
+  const q = ($('#gsearch')?.value || '').trim().toLocaleLowerCase('az');
+  const act = g => tsNum(previews[g.id]?.ts || g.created_at);
+  const list = groupList.filter(g => !q || (g.name || '').toLocaleLowerCase('az').includes(q)).sort((a, b) => act(b) - act(a));
+  if(!list.length){ box.innerHTML = '<div class="empty">Belə qrup tapılmadı.</div>'; return; }
+  box.innerHTML = list.map(g => {
+    const n = unreadBy[g.id] || 0, pv = previews[g.id];
+    const badge = n ? `<span class="gbadge">${n > 99 ? '99+' : n}</span>` : '';
+    const line = pv ? `${pv.who ? safe(pv.who) + ': ' : ''}${safe(pv.text)}` : '🔒 Şifrəli söhbət';
     return `<button type="button" class="gcard${n ? ' has' : ''}" role="listitem" data-g="${safe(g.id)}">
-      <span class="gav" aria-hidden="true">${safe((g.name || '?').trim().charAt(0).toUpperCase() || '?')}</span>
-      <span class="gm"><b>${safe(g.name)}</b><small>${n ? `${n > 99 ? '99+' : n} yeni mesaj` : '🔒 Şifrəli söhbət'}</small></span>
-      ${n ? `<span class="gbadge">${n > 99 ? '99+' : n}</span>` : '<span class="gchev" aria-hidden="true">›</span>'}
+      <span class="gav" aria-hidden="true">${PEOPLE_SVG}</span>
+      <span class="gm">
+        <span class="gl"><b>${safe(g.name)}</b><time>${pv ? safe(fmtListTime(pv.ts)) : ''}</time></span>
+        <span class="gp"><small>${line}</small>${badge}</span>
+      </span>
     </button>`;
   }).join('');
 }
+$('#gsearch').addEventListener('input', renderGroupCards);
 $('#grouplist').addEventListener('click', e => {
   const c = e.target.closest('[data-g]');
   if(c) openGroup(c.dataset.g);
@@ -1127,7 +1195,7 @@ async function chooseGroup(id){
   const gl = groupList.find(x => x.id === id);
   if(gl){
     $('#room-name').textContent = gl.name;
-    $('#room-av').textContent = (gl.name || '?').trim().charAt(0).toUpperCase() || '?';
+    $('#room-av').innerHTML = PEOPLE_SVG;
     $('#room-info').textContent = '🔒 Uçdan-uca şifrəli söhbət';
     $('#room-members').textContent = '';
   }
@@ -1146,7 +1214,7 @@ async function chooseGroup(id){
   if(divMark.gid !== g.id) divMark = { gid:null, at:null };
   names = {}; askedFor.clear();
   $('#room-name').textContent = g.name;
-  $('#room-av').textContent = (g.name || '?').trim().charAt(0).toUpperCase() || '?';
+  $('#room-av').innerHTML = PEOPLE_SVG;
   $('#room-info').textContent = '🔒 Uçdan-uca şifrəli söhbət';
 
   // Realtime əvvəl qoşulur, sonra tarixçə yüklənir
@@ -1417,6 +1485,7 @@ function onIncoming(m){
   if(isViewing(m.group_id)){ markRead(m.group_id, m.created_at); return; }
   unreadBy[m.group_id] = (unreadBy[m.group_id] || 0) + 1;
   renderUnread();
+  refreshPreviewSoon(m.group_id);
   notifyIncoming(m);
 }
 
@@ -1595,6 +1664,7 @@ async function loadMessages(token){
 
 /* ===== APPEND MESSAGE ===== */
 function appendMessage(m){
+  refreshPreviewSoon(m.group_id);
   if(!activeGroup || m.group_id !== activeGroup.id ||
      document.querySelector(`[data-message="${CSS.escape(String(m.id))}"]`)){
     return;
@@ -1686,6 +1756,7 @@ async function deleteMessage(row, id){
 }
 function removeMessage(id){
   if(id == null) return;
+  if(activeGroup) refreshPreviewSoon(activeGroup.id);
   const el = document.querySelector(`[data-message="${CSS.escape(String(id))}"]`);
   if(!el) return;
   const prev = el.previousElementSibling, next = el.nextElementSibling;
@@ -1695,6 +1766,7 @@ function removeMessage(id){
   updateStats();
 }
 function applyEdit(m){
+  refreshPreviewSoon(m.group_id);
   const row = document.querySelector(`[data-message="${CSS.escape(String(m.id))}"]`);
   if(!row) return;
   const text = row.querySelector(':scope > span:not(.ed)');
