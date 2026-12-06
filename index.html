@@ -157,7 +157,7 @@ main{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px;align-conte
 .msg.me{align-self:flex-end;background:#005c4b;border-top-right-radius:0}
 .msg.them{align-self:flex-start;background:#202c33;border-top-left-radius:0}
 .msg small{display:block;color:#53bdeb;font-size:12px;font-weight:600;margin-bottom:1px}
-.msg.me small{display:none}
+.msg.me small:not(.t){display:none}
 .msg .mm{position:absolute;top:2px;right:2px;width:28px;height:28px;border:0;border-radius:50%;background:none;color:rgba(233,237,239,.55);font-size:18px;line-height:1;cursor:pointer;opacity:0;transition:opacity .15s}
 .msg:hover .mm,.msg .mm:focus-visible,.msg.acts .mm{opacity:1}
 @media(pointer:coarse){.msg .mm{opacity:.7;width:32px;height:32px}}
@@ -262,7 +262,6 @@ a,button,input,select,textarea,label,[role=tab]{touch-action:manipulation;-webki
 .msg{border-radius:18px;padding:8px 12px 6px}
 .msg.me{background:linear-gradient(#0c7a48,#066239);border-bottom-right-radius:5px;border-top-right-radius:18px}
 .msg.them{background:#101c17;border:1px solid rgba(0,230,118,.18);border-bottom-left-radius:5px;border-top-left-radius:18px}
-.msg.me time::after{content:" ✓✓";color:#7dffb4}
 #message-form{align-items:center}
 #message-form .field{border-radius:26px;height:48px;padding:0 18px}
 #message-form .btn.primary{width:50px;height:50px;border-radius:50%;padding:0;font-size:0;background:var(--cyan);border-color:var(--cyan);display:grid;place-items:center}
@@ -294,6 +293,64 @@ a,button,input,select,textarea,label,[role=tab]{touch-action:manipulation;-webki
   #toast{bottom:calc(88px + env(safe-area-inset-bottom))}
   body:has(input:focus,textarea:focus,select:focus) nav{display:none}   /* klaviatura açılanda panel yazını örtməsin */
   body:has(input:focus,textarea:focus,select:focus) #app{padding-bottom:max(16px,env(safe-area-inset-bottom))}
+}
+
+/* ===== YENİ DİZAYN: işıqlı yaşıl Matrix (qruplar siyahısı və tam ekran çat) ===== */
+#tab-chat.glass{background:transparent;border-color:rgba(0,230,118,.14)}
+.lh{display:none}
+.gsearch{background:rgba(0,12,6,.55);border-color:rgba(0,230,118,.5);box-shadow:0 0 16px rgba(0,230,118,.18)}
+.grouplist{gap:12px}
+.gcard,.gcard:first-child{padding:12px 14px;border-radius:24px;border:1px solid rgba(0,230,118,.6);background:rgba(0,18,8,.5);box-shadow:0 0 18px rgba(0,230,118,.22)}
+.gcard:hover,.gcard:active{background:rgba(0,40,18,.6)}
+.gcard .gl time{display:none}
+.gcard .gm b{font-size:22px}
+.gcard .gp small{font-size:16px;color:#d8ffe6}
+.gav{box-shadow:0 0 16px rgba(0,230,118,.45)}
+
+.chathd{border-bottom:0;padding-bottom:6px;position:relative}
+.chathd .back{width:auto;height:auto;border:0;background:none;color:var(--cyan);font-size:34px;padding:0 6px}
+.chathd .gav{width:58px;height:58px}
+.chathd .gt b{font-size:24px}
+.chathd .gt small{font-size:15px;color:#d8ffe6}
+.chathd .more{flex:none;width:44px;height:44px;border:0;background:none;color:var(--cyan);font-size:30px;line-height:1;cursor:pointer}
+.cmenu{position:absolute;right:6px;top:60px;z-index:40;min-width:200px;display:flex;flex-direction:column;border:1px solid rgba(0,230,118,.55);border-radius:16px;background:rgba(0,12,6,.96);box-shadow:0 8px 28px rgba(0,0,0,.6),0 0 18px rgba(0,230,118,.25);overflow:hidden}
+.cmenu button{border:0;background:none;text-align:left;padding:14px 16px;font-size:16px;cursor:pointer}
+.cmenu button+button{border-top:1px solid rgba(0,230,118,.2)}
+.cmenu button:hover{background:rgba(0,230,118,.1)}
+.cmenu .danger{color:var(--pink)}
+#room-members{display:none!important}
+#chat-view .note{display:none}
+
+.chatwrap{border:0;background:transparent;margin:6px 0}
+.chat{gap:14px;padding:10px 6px 14px}
+.day{align-self:center;margin:6px 0;padding:6px 22px;border-radius:99px;border:1px solid rgba(0,230,118,.65);background:rgba(0,20,10,.55);color:var(--cyan);font-weight:700;font-size:15px;box-shadow:0 0 14px rgba(0,230,118,.3)}
+.msg{display:flex;flex-wrap:wrap;align-items:flex-end;column-gap:14px;max-width:76%;padding:9px 16px 8px;border-radius:22px;border:1px solid rgba(0,230,118,.55);background:rgba(2,16,9,.62);box-shadow:0 0 16px rgba(0,230,118,.22);font-size:17px;line-height:1.35;color:#fff}
+.msg.me{background:rgba(3,40,20,.7);border-color:rgba(0,230,118,.7);border-radius:22px}
+.msg.them{background:rgba(2,16,9,.62);border-radius:22px;margin-left:54px;max-width:calc(100% - 54px)}
+.msg.them::before{content:attr(data-ini);position:absolute;left:-54px;top:50%;transform:translateY(-50%);width:42px;height:42px;border-radius:50%;border:2px solid var(--cyan);display:grid;place-items:center;color:var(--cyan);font-weight:700;font-size:20px;background:rgba(0,20,10,.65);box-shadow:0 0 12px rgba(0,230,118,.4)}
+.msg small:not(.t){flex:0 0 100%;color:var(--cyan);font-size:15px;font-weight:700;margin-bottom:2px}
+.msg>span:not(.ed){flex:0 1 auto;min-width:0}
+.msg .t{margin-left:auto;align-self:flex-end;white-space:nowrap;color:#cfeedd;font-size:13px;margin-top:0}
+.msg.me small.t::after{content:" ✓✓";color:#4fd8ff;font-weight:700;letter-spacing:-2px}
+.msg .acts{flex:0 0 100%}
+.msg .mm{color:var(--cyan)}
+
+#message-form{flex-wrap:nowrap;gap:10px;padding:8px;border:1px solid rgba(0,230,118,.55);border-radius:36px;background:rgba(0,10,5,.7);box-shadow:0 0 22px rgba(0,230,118,.28);margin-top:6px}
+.attach{flex:none;width:52px;height:52px;border-radius:50%;border:1px solid rgba(0,230,118,.5);background:rgba(0,30,14,.6);color:var(--cyan);display:grid;place-items:center;cursor:pointer;box-shadow:0 0 12px rgba(0,230,118,.25)}
+#message-form .field{height:52px;border-radius:26px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.55);font-size:17px}
+#message-form .btn.primary{width:60px;height:54px;border-radius:18px;background:rgba(0,40,18,.75);border:1px solid var(--cyan);box-shadow:0 0 16px rgba(0,230,118,.45)}
+#message-form .btn.primary::before{background:var(--cyan)}
+
+@media(max-width:720px){
+  .feed{display:none}
+  #app.inchat > header,#app.inchat > nav{display:none}
+  #app.inchat{display:block!important;padding:0!important;min-height:100dvh}
+  #app.inchat main{display:block}
+  #app.inchat #tab-chat{border:0;border-radius:0;background:transparent;padding:0;min-height:100dvh}
+  #chat-view{display:flex;flex-direction:column;height:100dvh;padding:max(10px,env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom))}
+  #chat-view .chatwrap{flex:1;min-height:0;margin:4px 0}
+  #chat-view .chat{height:100%!important}
+  #chat-view .editbar{margin-bottom:6px}
 }
 </style>
 </head>
@@ -436,13 +493,18 @@ a,button,input,select,textarea,label,[role=tab]{touch-action:manipulation;-webki
           <button type="button" class="back" id="chat-back" aria-label="Qruplara qayıt">←</button>
           <span class="gav" id="room-av" aria-hidden="true"></span>
           <div class="gt"><b id="room-name">Qrup seçin</b><small id="room-info">Söhbətə qoşulmaq üçün qrup seçin.</small><small id="room-members"></small></div>
-          <span class="secure">Təhlükəsiz</span>
+          <button type="button" class="more" id="chat-more" aria-label="Seçimlər" aria-haspopup="menu">⋮</button>
+          <div class="cmenu" id="cmenu" role="menu" hidden>
+            <button type="button" role="menuitem" id="cm-members">👥 Üzvlər</button>
+            <button type="button" role="menuitem" id="cm-panic" class="danger">⚠ Təhlükədəyəm</button>
+          </div>
         </div>
 
         <div class="chatwrap"><div id="messages" class="chat"><div class="empty">Mesajları görmək üçün qrup seçin.</div></div></div>
 
         <div class="editbar hidden" id="editbar"><span>✎ Mesaj redaktə edilir</span><button type="button" class="btn sm" id="edit-cancel">Ləğv et</button></div>
         <form id="message-form" class="row">
+          <button type="button" class="attach" id="attach" aria-label="Fayl əlavə et"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m21 11.5-8.6 8.6a5.5 5.5 0 0 1-7.8-7.8l8.6-8.6a3.7 3.7 0 0 1 5.2 5.2l-8.6 8.6a1.8 1.8 0 0 1-2.6-2.6l7.9-7.9"/></svg></button>
           <input class="field" id="message" maxlength="4000" autocomplete="off" placeholder="Mesaj yazın..." required>
           <button class="btn primary" type="submit" aria-label="Mesaj göndər">Göndər</button>
         </form>
@@ -1158,7 +1220,7 @@ function renderGroupCards(){
   box.innerHTML = list.map(g => {
     const n = unreadBy[g.id] || 0, pv = previews[g.id];
     const badge = n ? `<span class="gbadge">${n > 99 ? '99+' : n}</span>` : '';
-    const line = pv ? `${pv.who ? safe(pv.who) + ': ' : ''}${safe(pv.text)}` : '🔒 Şifrəli söhbət';
+    const line = '🔒 Şifrəli söhbət';
     return `<button type="button" class="gcard${n ? ' has' : ''}" role="listitem" data-g="${safe(g.id)}">
       <span class="gav" aria-hidden="true">${PEOPLE_SVG}</span>
       <span class="gm">
@@ -1169,6 +1231,18 @@ function renderGroupCards(){
   }).join('');
 }
 $('#gsearch').addEventListener('input', renderGroupCards);
+
+/* çat başlığındakı ⋮ menyusu: üzvlər və «Təhlükədəyəm» (tam ekran çatda yuxarı panel gizlənir) */
+const cmenu = $('#cmenu');
+$('#chat-more').onclick = e => { e.stopPropagation(); cmenu.hidden = !cmenu.hidden; };
+document.addEventListener('click', e => { if(!cmenu.hidden && !e.target.closest('#cmenu')) cmenu.hidden = true; });
+$('#cm-members').onclick = () => {
+  cmenu.hidden = true;
+  const n = $('#chat-view').dataset.n, list = Object.entries(names).map(([id, v]) => id === user?.id ? 'Siz' : v);
+  toast(`Üzvlər${n ? ` (${n})` : ''}: ${list.length ? list.join(', ') : 'adlar hələ doldurulmayıb'}`);
+};
+$('#cm-panic').onclick = () => { cmenu.hidden = true; document.querySelector('.panic-btn')?.click(); };
+$('#attach').onclick = () => toast('Fayl göndərmə hələ əlavə olunmayıb.');
 $('#grouplist').addEventListener('click', e => {
   const c = e.target.closest('[data-g]');
   if(c) openGroup(c.dataset.g);
@@ -1196,7 +1270,7 @@ async function chooseGroup(id){
   if(gl){
     $('#room-name').textContent = gl.name;
     $('#room-av').innerHTML = PEOPLE_SVG;
-    $('#room-info').textContent = '🔒 Uçdan-uca şifrəli söhbət';
+    $('#room-info').textContent = '🔒 Şifrəli söhbət';
     $('#room-members').textContent = '';
   }
   setChatView(true);
@@ -1215,7 +1289,7 @@ async function chooseGroup(id){
   names = {}; askedFor.clear();
   $('#room-name').textContent = g.name;
   $('#room-av').innerHTML = PEOPLE_SVG;
-  $('#room-info').textContent = '🔒 Uçdan-uca şifrəli söhbət';
+  $('#room-info').textContent = '🔒 Şifrəli söhbət';
 
   // Realtime əvvəl qoşulur, sonra tarixçə yüklənir
   realtime = supabase
@@ -1239,7 +1313,7 @@ async function chooseGroup(id){
   feed('sys', `«${g.name}» qrupuna qoşuldunuz.`);
   supabase.rpc('group_member_count', { p_group: g.id }).then(({ data:n, error:e }) => {
     if(!e && typeof n === 'number' && token === selectToken && activeGroup?.id === g.id)
-      $('#room-info').textContent = `🔒 Uçdan-uca şifrəli söhbət · ${n} üzv`;
+      $('#chat-view').dataset.n = n;
   });
   await loadMessages(token);
 }
@@ -1289,9 +1363,11 @@ async function loadNames(gid){
   renderMembersLine();
 }
 
+const ini = v => (String(v || '?').trim().charAt(0) || '?').toLocaleUpperCase('az');
 function relabel(){
   document.querySelectorAll('#messages .msg.them small[data-uid]').forEach(el => {
     el.textContent = names[el.dataset.uid] || 'Qrup üzvü';
+    const r = el.closest('.msg'); if(r) r.dataset.ini = ini(el.textContent);
   });
 }
 
@@ -1697,6 +1773,7 @@ function appendMessage(m){
   const who = document.createElement('small');
   who.dataset.uid = m.user_id;
   who.textContent = own ? 'Siz' : (names[m.user_id] || 'Qrup üzvü');
+  row.dataset.ini = ini(who.textContent);
   if(!own && !names[m.user_id] && !askedFor.has(m.user_id)){ askedFor.add(m.user_id); refreshNamesSoon(); }
 
   const text = document.createElement('span');
