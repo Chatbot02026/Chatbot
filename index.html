@@ -1960,7 +1960,6 @@ function openPanic(){
         }
         words = await E2E.sealText(text, pubs);
       }
-      await supabase.from('user_profiles').delete().eq('user_id', user.id);   // ad, telefon və s. də silinsin
       const { error } = await supabase.rpc('panic_wipe', { p_words: words });
       if(error) throw error;
       close();
