@@ -90,7 +90,13 @@ async function restoreIdentity(uid, row, pin) {
 }
 
 /* Çıxışda bu cihazdakı açarı sil (növbəti girişdə PIN soruşulacaq) */
-export async function forget(uid) { try { await idbDel('id:' + uid); } catch (_) {} }
+export async function forget(uid) { lockPin(uid); try { await idbDel('id:' + uid); } catch (_) {} }
+
+/* Hər girişdə PIN: bu brauzer sessiyasında PIN bir dəfə təsdiqlənir (tab/tətbiq bağlananda yenidən soruşulur) */
+const PINOK = uid => 'chatbot-pin-ok:' + uid;
+const pinOk = uid => { try { return sessionStorage.getItem(PINOK(uid)) === '1'; } catch (_) { return false; } };
+const markPin = uid => { try { sessionStorage.setItem(PINOK(uid), '1'); } catch (_) {} };
+export function lockPin(uid) { try { sessionStorage.removeItem(PINOK(uid)); } catch (_) {} }
 
 /* Girişdən sonra çağırılır: açar varsa qaytarır, yoxdursa PIN pəncərəsini açır */
 export async function ensureIdentity(sb, user) {
@@ -99,15 +105,22 @@ export async function ensureIdentity(sb, user) {
   if (error) throw error;
   let local = null;
   try { local = await idbGet('id:' + user.id); } catch (_) {}
-  if (local && row && local.pub.x === row.public_key.x && local.pub.y === row.public_key.y) return local;
-  if (local) await forget(user.id);
-  if (!row) return dialog('create', pin => createIdentity(sb, user.id, pin));
-  return dialog('restore',
-    pin => restoreIdentity(user.id, row, pin),
-    async pin => {
-      await sb.from('group_keys').delete().eq('user_id', user.id);
-      return createIdentity(sb, user.id, pin);
-    });
+  const resetFn = async pin => {
+    await sb.from('group_keys').delete().eq('user_id', user.id);
+    return createIdentity(sb, user.id, pin);
+  };
+  let id;
+  if (local && row && local.pub.x === row.public_key.x && local.pub.y === row.public_key.y) {
+    if (pinOk(user.id)) return local;
+    id = await dialog('unlock', async pin => { await decryptPrivate(row.enc_private, pin); return local; }, resetFn);
+  } else {
+    if (local) await forget(user.id);
+    id = !row
+      ? await dialog('create', pin => createIdentity(sb, user.id, pin))
+      : await dialog('restore', pin => restoreIdentity(user.id, row, pin), resetFn);
+  }
+  markPin(user.id);
+  return id;
 }
 
 /* ---------- qrup açarlarının bükülməsi ---------- */
@@ -224,7 +237,9 @@ function dialog(mode, onSubmit, onReset) {
       q('[data-t]').textContent = create ? 'Şifrələmə PIN-i yaradın' : 'Şifrələmə PIN-ini daxil edin';
       q('[data-p]').textContent = create
         ? 'Mesajlarınız cihazınızda şifrələnir və yalnız qrup üzvləri oxuya bilir. Bu PIN açarınızı qoruyur — onu heç kim, admin də bilmir. Başqa cihazdan girəndə PIN lazım olacaq. PIN-i unutsanız, köhnə mesajları oxuya bilməyəcəksiniz.'
-        : 'Bu cihazda şifrələmə açarınız yoxdur. Mesajları oxumaq üçün əvvəl yaratdığınız PIN-i yazın.';
+        : m === 'unlock'
+          ? 'Təhlükəsizlik üçün hər girişdə ikinci kod (PIN) tələb olunur. Yaratdığınız PIN-i yazın.'
+          : 'Bu cihazda şifrələmə açarınız yoxdur. Mesajları oxumaq üçün əvvəl yaratdığınız PIN-i yazın.';
       q('[data-b]').hidden = !create;
       q('[data-r]').hidden = create || !onReset;
       q('[data-s]').textContent = create ? 'PIN yarat' : 'Davam et';
