@@ -913,10 +913,12 @@ function watchMembership(uid){
     .on('postgres_changes',
       { event:'INSERT', schema:'public', table:'group_members', filter:`user_id=eq.${uid}` },
       () => {
-        if(!$('#code-view').classList.contains('hidden')) showMainApp(user);
-        loadGroups();
         feed('ok', 'Qrupa əlavə olundunuz.');
         toast('Qrupa əlavə olundunuz.');
+        (async () => {
+          if(!$('#code-view').classList.contains('hidden')) await enterApp(user);
+          if(ring) loadGroups();
+        })();
       })
     .subscribe();
 }
@@ -1002,19 +1004,30 @@ async function gate(u, manual = false){
 async function openApp(u, justApproved){
   stopApproval();
   $('#pending-view').classList.add('hidden');
-  // Uçdan-uca şifrələmə açarı: yoxdursa PIN yaradılır, başqa cihazdırsa PIN soruşulur
-  if(!ring){
-    try{
-      const id = await E2E.ensureIdentity(supabase, u);
-      if(currentUid !== u.id) return;
-      ring = E2E.keyring(supabase, u.id, id.priv);
-    }catch(err){ console.error(err); toast('Şifrələmə açarı hazırlanmadı: ' + (err.message || err)); return showPending('error', u); }
-  }
   const { data, error } = await supabase.from('groups').select('id').limit(1);
   if(currentUid !== u.id) return;
   watchMembership(u.id);
   if(!error && !data?.length) return showCode(u, justApproved);
-  showMainApp(u, justApproved);
+  await enterApp(u, justApproved);
+}
+
+/* İkinci kod (PIN) ən axırda: təsdiq və qrup kodundan sonra, söhbətə girməzdən əvvəl.
+   Hər girişdə soruşulur (şifrələmə açarı da bununla açılır). Yalnız istifadəçidə. */
+let enterP = null;
+function enterApp(u, justApproved){
+  if(enterP) return enterP;
+  enterP = (async () => {
+    if(!ring){
+      try{
+        const id = await E2E.ensureIdentity(supabase, u);
+        if(currentUid !== u.id) return false;
+        ring = E2E.keyring(supabase, u.id, id.priv);
+      }catch(err){ console.error(err); toast('Şifrələmə açarı hazırlanmadı: ' + (err.message || err)); showPending('error', u); return false; }
+    }
+    showMainApp(u, justApproved);
+    return true;
+  })().finally(() => { enterP = null; });
+  return enterP;
 }
 
 function showCode(u, justApproved, state = 'enter'){
@@ -2123,7 +2136,7 @@ if(!configured){
       const r = await joinWithCode(code);
       if(r?.status === 'member'){
         $('#code-input').value = '';
-        showMainApp(user);
+        if(!(await enterApp(user))) return;
         await loadGroups();
         $('#groups').value = r.group_id;
         await chooseGroup(r.group_id);

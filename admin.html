@@ -1220,7 +1220,7 @@ function watch(){
   const kick=()=>{clearTimeout(rt);rt=setTimeout(refresh,300);};
   chan=sb.channel('admin-live');
   sysChan=sb.channel('chatbot-system');sysChan.subscribe();
-  for(const table of ['account_approvals','join_requests','groups','group_members','messages','threat_archives','important_messages','system_status'])
+  for(const table of ['account_approvals','join_requests','groups','group_members','messages','threat_archives','important_messages','system_status','user_keys'])
     chan.on('postgres_changes',{event:'*',schema:'public',table},kick);
   chan.subscribe();
 }
