@@ -1220,13 +1220,15 @@ function watch(){
   const kick=()=>{clearTimeout(rt);rt=setTimeout(refresh,300);};
   chan=sb.channel('admin-live');
   sysChan=sb.channel('chatbot-system');sysChan.subscribe();
-  for(const table of ['account_approvals','join_requests','groups','group_members','messages','threat_archives','important_messages','system_status','user_keys'])
+  for(const table of ['account_approvals','join_requests','groups','group_members','messages','threat_archives','important_messages','system_status'])
     chan.on('postgres_changes',{event:'*',schema:'public',table},kick);
   chan.subscribe();
+  // Yeni istifadəçi PIN yaradanda açarı bükmək üçün: AYRI kanal (cədvəl realtime-da yoxdursa əsas kanal pozulmasın)
+  try{keysChan=sb.channel('admin-keys').on('postgres_changes',{event:'INSERT',schema:'public',table:'user_keys'},kick).subscribe();}catch(_){}
 }
-function unwatch(){if(chan){sb.removeChannel(chan);chan=null;}if(sysChan){sb.removeChannel(sysChan);sysChan=null;}}
+function unwatch(){if(chan){sb.removeChannel(chan);chan=null;}if(sysChan){sb.removeChannel(sysChan);sysChan=null;}if(keysChan){sb.removeChannel(keysChan);keysChan=null;}}
 /* istifadəçi səhifələrinə «vəziyyəti yenidən yoxla» siqnalı (məs. qrupdan çıxarıldınız) */
-let sysChan=null;
+let sysChan=null,keysChan=null;
 async function broadcast(){try{if(sysChan)await sysChan.send({type:'broadcast',event:'recheck',payload:{t:now()}});}catch(e){console.error(e);}}
 
 /* ===== ALL PDF ===== */
