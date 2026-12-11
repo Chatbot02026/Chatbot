@@ -7,16 +7,7 @@
 --   • Qrup üzvləri bir-birinin yalnız ADINI (ad + soyad) görür, telefonu yox —
 --     bunu aşağıdakı group_member_names funksiyası təmin edir.
 
--- DİQQƏT: bazada «profiles» adlı başqa cədvəl artıq var, ona toxunulmur.
--- Bu fayl yeni «user_profiles» cədvəlini yaradır.
--- Aşağıdakı sətirlər əvvəlki uğursuz cəhdin köhnə «profiles» cədvəlində qoya biləcəyi qaydaları təmizləyir
--- (heç nə qoymayıbsa, zərəri yoxdur).
-drop policy if exists profiles_own_select   on public.profiles;
-drop policy if exists profiles_own_insert   on public.profiles;
-drop policy if exists profiles_own_update   on public.profiles;
-drop policy if exists profiles_own_delete   on public.profiles;
-drop policy if exists profiles_admin_select on public.profiles;
-drop policy if exists profiles_admin_delete on public.profiles;
+-- DİQQƏT: bazada «profiles» adlı başqa cədvəl var, ona toxunulmur; burada yeni «user_profiles» yaradılır.
 
 create table if not exists public.user_profiles (
   user_id    uuid primary key references auth.users(id) on delete cascade,
