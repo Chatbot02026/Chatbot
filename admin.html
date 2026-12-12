@@ -114,7 +114,8 @@ main.wide .feed{display:none}
 .nomem{font-size:12px;color:var(--muted)}
 .codebox{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px;border-radius:var(--r-sm);background:rgba(255,183,3,.07);border:1px dashed rgba(255,183,3,.4)}
 .codebox small{display:block;font-size:11px;color:var(--muted)}
-.codebox span{font:500 15px 'JetBrains Mono',monospace;color:var(--amber);letter-spacing:.08em}
+.codebox>div{min-width:0}
+.codebox span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 15px 'JetBrains Mono',monospace;color:var(--amber);letter-spacing:.08em}
 .iconbtn{border:0;background:none;color:var(--muted);cursor:pointer;padding:6px;border-radius:6px;display:grid;place-items:center}
 .iconbtn:hover{color:var(--text);background:rgba(255,255,255,.07)}
 .gactions{display:flex;gap:6px;flex-wrap:wrap}
@@ -151,6 +152,7 @@ main.wide .feed{display:none}
 .chathead .l{display:flex;gap:10px;align-items:center;min-width:0}
 .chathead b{display:block;font-weight:600}
 .chathead small{color:var(--muted);font-size:12px}
+.chathd .gt small#room-code{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .chathead .code{font:500 12px 'JetBrains Mono',monospace;color:var(--amber)}
 /* WhatsApp üslubu */
 /* sayt arxa fonu: maska şəkli + yağan 0/1 (chatfx.js) */
@@ -527,7 +529,7 @@ const ts=s=>new Date(s).getTime();
 let G=[], R=[], A=[], L=[], sosOn=false;
 let P={members:[],reqs:[],removed:[]}, peopleSql=false, pquery='';
 let PR={byUid:{},accounts:[],noTable:false}, NM={}, prquery='';   // iştirakçıların məlumatları; NM: user_id -> «Ad Soyad»
-const THREAT_MIN=10;   // təhlükə sayğacı (dəqiqə)
+const THREAT_MIN=10;   // serverə ötürülür; əsl müddəti supabase/threat_timer.sql təyin edir (1 dəq 30 san)
 const findG=id=>G.find(g=>g.id===id);
 /* "Son fəaliyyət" yalnız bu brauzerdə saxlanır */
 let feed=[];
@@ -622,6 +624,12 @@ const api={
     const {error}=await sb.from('groups').update({invite_code:rand()}).eq('id',id);
     if(error)throw error;
     log(`«${g?g.name:'?'}» qrupunun kodu dəyişdirildi`,'amber');
+  },
+  async setCode(id,code){
+    const g=findG(id);
+    const {error}=await sb.from('groups').update({invite_code:code}).eq('id',id);
+    if(error)throw error;
+    log(`«${g?g.name:'?'}» qrupunun kodu əl ilə dəyişdirildi`,'amber');
   },
   async markThreat(id){
     const g=findG(id);
@@ -919,6 +927,7 @@ function renderGroups(){
         <button class="iconbtn" data-copy="${esc(g.code)}" title="Kodu kopyala" aria-label="Kodu kopyala">${I.copy}</button></div>
       <div class="gactions">
         <button class="btn sm" data-chg="${g.id}">${I.key}Yeni kod</button>
+        <button class="btn sm" data-set="${g.id}">Kodu yaz</button>
         <button class="btn sm warn" data-threat="${g.id}">${I.shield}Təhlükə</button>
         <button class="btn sm danger" data-del="${g.id}" aria-label="Qrupu sil">${I.trash}Sil</button>
       </div></article>`;
@@ -935,9 +944,18 @@ $('#groupList').addEventListener('click',async e=>{
   if(d.copy){try{await navigator.clipboard.writeText(d.copy);toast('Kod kopyalandı');}catch{toast('Kopyalamaq alınmadı');}return;}
   try{
     if(d.chg){await api.changeCode(d.chg);toast('Yeni kod yaradıldı');}
+    if(d.set){
+      const w=prompt('Yeni qrup kodunu yazın (ən çox 1000 simvol):');
+      if(w===null)return;
+      const code=w.trim().toUpperCase();
+      if(!code){toast('Kod boş ola bilməz');return;}
+      if(code.length>1000){toast('Kod 1000 simvoldan uzun ola bilməz');return;}
+      if(G.some(g=>String(g.id)!==d.set&&g.code===code)){toast('Bu kod başqa qrupda istifadə olunur');return;}
+      await api.setCode(d.set,code);toast('Kod dəyişdirildi');
+    }
     if(d.threat){
       unlockAudio();
-      if(!confirm('Bu qrupda təhlükə var?\n\n• Bütün üzvlər qrupdan çıxarılacaq və yenidən sorğu göndərməli olacaq\n• Yazışma PDF olaraq «All PDF»-ə düşəcək, mesajlar qrupdan silinəcək\n• Kod və şifrələmə açarı dəyişəcək\n• '+THREAT_MIN+' dəqiqəlik sayğac başlayacaq — ləğv edilməsə PDF də silinəcək'))return;
+      if(!confirm('Bu qrupda təhlükə var?\n\n• Bütün üzvlər qrupdan çıxarılacaq və yenidən sorğu göndərməli olacaq\n• Yazışma PDF olaraq «All PDF»-ə düşəcək, mesajlar qrupdan silinəcək\n• Kod və şifrələmə açarı dəyişəcək\n• 1 dəqiqə 30 saniyəlik sayğac başlayacaq — ləğv edilməsə PDF də silinəcək'))return;
       t.disabled=true;toast('PDF hazırlanır...');
       const before=await api.markThreat(d.threat);toast(`Təhlükə rejimi · ${before.length} üzv çıxarıldı`);
       await refresh();showTab('pdf');return;
