@@ -74,7 +74,7 @@ SECURITY_HEADERS = {
 # Bot və DDoS əleyhinə sorğu limiti (slowapi): hər IP üçün bütün ünvanlar üzrə ümumi limit.
 # Qeyd: Vercel-də hər instance ayrı yaddaşa malikdir, ona görə bu əsas qoruma qatıdır;
 # güclü hücumlar üçün Vercel Firewall / WAF qaydası da əlavə edilməlidir.
-RATE_LIMIT = "120/minute"
+RATE_LIMIT = "60/minute"
 
 
 def client_ip(request: Request) -> str:
