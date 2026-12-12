@@ -945,11 +945,11 @@ $('#groupList').addEventListener('click',async e=>{
   try{
     if(d.chg){await api.changeCode(d.chg);toast('Yeni kod yaradıldı');}
     if(d.set){
-      const w=prompt('Yeni qrup kodunu yazın (ən çox 1000 simvol):');
+      const w=prompt('Yeni qrup kodunu yazın (ən çox 72 simvol):');
       if(w===null)return;
       const code=w.trim().toUpperCase();
       if(!code){toast('Kod boş ola bilməz');return;}
-      if(code.length>1000){toast('Kod 1000 simvoldan uzun ola bilməz');return;}
+      if(code.length>72){toast('Kod 72 simvoldan uzun ola bilməz');return;}
       if(G.some(g=>String(g.id)!==d.set&&g.code===code)){toast('Bu kod başqa qrupda istifadə olunur');return;}
       await api.setCode(d.set,code);toast('Kod dəyişdirildi');
     }

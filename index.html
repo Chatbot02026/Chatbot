@@ -374,18 +374,18 @@ a,button,input,select,textarea,label,[role=tab]{touch-action:manipulation;-webki
 
       <form id="auth-form" novalidate>
         <label for="email">E-poçt ünvanı</label>
-        <input class="field" id="email" type="email" maxlength="1000" autocomplete="email" required>
+        <input class="field" id="email" type="email" maxlength="72" autocomplete="email" required>
 
         <label for="password">Şifrə</label>
         <div class="pwwrap">
-          <input class="field" id="password" type="password" maxlength="1000" autocomplete="current-password" required>
+          <input class="field" id="password" type="password" maxlength="72" autocomplete="current-password" required>
           <button id="password-toggle" type="button" class="pwtoggle" aria-label="Şifrəni göstər/gizlət">Göstər</button>
         </div>
 
         <div id="confirm-field" class="hidden">
           <label for="password2">Şifrəni təsdiqlə</label>
           <div class="pwwrap">
-            <input class="field" id="password2" type="password" maxlength="1000" autocomplete="new-password">
+            <input class="field" id="password2" type="password" maxlength="72" autocomplete="new-password">
             <button id="password2-toggle" type="button" class="pwtoggle" aria-label="Təkrar şifrəni göstər/gizlət">Göstər</button>
           </div>
         </div>
@@ -430,7 +430,7 @@ a,button,input,select,textarea,label,[role=tab]{touch-action:manipulation;-webki
       <h3 id="code-email" style="color:var(--cyan)"></h3>
       <p id="code-text">Hesabınız təsdiqləndi. Admindən aldığınız qrup kodunu yazın.</p>
       <form id="code-form" novalidate>
-        <input class="field" id="code-input" maxlength="1000" placeholder="Qrup kodu" autocomplete="off" style="text-align:center;font:500 18px 'JetBrains Mono',monospace;letter-spacing:.12em">
+        <input class="field" id="code-input" maxlength="72" placeholder="Qrup kodu" autocomplete="off" style="text-align:center;font:500 18px 'JetBrains Mono',monospace;letter-spacing:.12em">
         <button id="code-submit" class="btn primary" type="submit" style="margin-top:12px">Qoşul</button>
       </form>
       <button id="code-again" type="button" class="btn primary hidden">Başqa kod yaz</button>
@@ -517,7 +517,7 @@ a,button,input,select,textarea,label,[role=tab]{touch-action:manipulation;-webki
       <h2>Chatbotun qrup kodunu daxil edin</h2>
       <p class="sub">Hesabınız təsdiqlənib. Admindən aldığınız qrup kodunu yazın — admin qəbul edəndən sonra qrup «Qruplar» bölməsində görünəcək.</p>
       <form id="join-form" class="row">
-        <input class="field" id="invite" maxlength="1000" required placeholder="Qrup kodu" autocomplete="off">
+        <input class="field" id="invite" maxlength="72" required placeholder="Qrup kodu" autocomplete="off">
         <button class="btn primary" type="submit" style="white-space:nowrap">Qoşul</button>
       </form>
     </section>
