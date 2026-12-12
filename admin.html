@@ -14,6 +14,9 @@
 <link rel="manifest" href="/admin-manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3">
 <link rel="apple-touch-icon" href="/icon-192.png?v=3">
+<link rel="preconnect" href="https://osivyhfeoqkjhkdwbpuv.supabase.co" crossorigin>
+<link rel="modulepreload" href="https://esm.sh/@supabase/supabase-js@2">
+<link rel="modulepreload" href="/e2e.js?v=5">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
@@ -373,7 +376,12 @@ a,button,input,select,textarea,label,[role=tab]{touch-action:manipulation;-webki
   .msg{max-width:88%}
   .msg.them{max-width:calc(100% - 54px)}
 }
+/* Yenilənəndə (F5) sessiya varsa giriş forması görünməsin — əvəzinə yüklənmə göstəricisi */
+html.booting #loginForm>:not(.brand){display:none}
+html.booting #loginForm::after{content:"";display:block;width:34px;height:34px;margin:36px auto 20px;border-radius:50%;border:3px solid rgba(0,230,118,.2);border-top-color:#00e676;animation:boot .8s linear infinite}
+@keyframes boot{to{transform:rotate(360deg)}}
 </style>
+<script>try{ if(localStorage.getItem('chatbot-admin-auth')) document.documentElement.classList.add('booting'); }catch(e){}</script>
 </head>
 <body>
 <div class="pagebg" aria-hidden="true"></div>
@@ -541,9 +549,9 @@ function log(t,c='cyan'){feed.unshift({t,c,time:now()});feed=feed.slice(0,30);tr
 let sb=null, me=null, E2E=null, ring=null, myId=null;
 async function getSb(){
   if(sb)return sb;
-  const {createClient}=await import('https://esm.sh/@supabase/supabase-js@2');
-  const cfg=await import('/supabase-config.js');
-  E2E=await import('/e2e.js?v=5');
+  const [{createClient},cfg,e2e]=await Promise.all([
+    import('https://esm.sh/@supabase/supabase-js@2'),import('/supabase-config.js'),import('/e2e.js?v=5')]);
+  E2E=e2e;
   sb=createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{
     auth:{storageKey:'chatbot-admin-auth',persistSession:true,autoRefreshToken:true}
   });
@@ -861,8 +869,10 @@ function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('on');clea
 let query='', reqFilter='all', curGroup=null, gq='', chatOpen=false;
 
 /* ===== giriş ===== */
+function bootDone(){document.documentElement.classList.remove('booting');}
+setTimeout(bootDone,8000);   // şəbəkə ilişsə, forma yenə görünsün
 async function enter(u){
-  $('#who').textContent=u.email||'';$('#login').hidden=true;$('#app').classList.add('on');
+  $('#who').textContent=u.email||'';$('#login').hidden=true;$('#app').classList.add('on');bootDone();
   try{myId=await E2E.ensureIdentity(sb,u);ring=E2E.keyring(sb,u.id,myId.priv);}
   catch(x){fail('Şifrələmə açarı hazırlanmadı',x);return;}
   refresh();watch();
@@ -879,7 +889,8 @@ $('#loginForm').addEventListener('submit',async e=>{
   }finally{btn.disabled=false;btn.textContent='Daxil ol';}
 });
 $('#logout').onclick=async()=>{unwatch();await api.logout();$('#app').classList.remove('on');$('#login').hidden=false;$('#pw').value='';};
-api.restore().then(u=>{if(u)enter(u);}).catch(x=>{
+api.restore().then(u=>{if(u)enter(u);else bootDone();}).catch(x=>{
+  bootDone();
   if(x.code==='notadmin')$('#err').textContent='Bu hesabın admin icazəsi yoxdur.';
 });
 
