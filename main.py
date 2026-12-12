@@ -32,6 +32,7 @@ STATIC_FILES: dict[str, tuple[str, str]] = {
     "e2e.js": (JS, "no-cache"),
     "sw.js": (JS, "no-cache"),
     "chatfx.js": (JS, "no-cache"),
+    "supabase-lib.js": (JS, "public, max-age=31536000, immutable"),  # ünvanda ?v= var
     "manifest.json": (MANIFEST, "no-cache"),
     "admin-manifest.json": (MANIFEST, "no-cache"),
     "icon-192.png": (PNG, "public, max-age=86400"),
@@ -47,11 +48,11 @@ SUPABASE_HOST = "osivyhfeoqkjhkdwbpuv.supabase.co"
 CSP = "; ".join(
     [
         "default-src 'self'",
-        "script-src 'self' 'unsafe-inline' https://esm.sh",
+        "script-src 'self' 'unsafe-inline'",
         "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
         "font-src 'self' https://fonts.gstatic.com data:",
         "img-src 'self' data: blob:",
-        f"connect-src 'self' https://{SUPABASE_HOST} wss://{SUPABASE_HOST} https://esm.sh",
+        f"connect-src 'self' https://{SUPABASE_HOST} wss://{SUPABASE_HOST}",
         "worker-src 'self'",
         "manifest-src 'self'",
         "object-src 'none'",
@@ -124,7 +125,9 @@ def serve(filename: str) -> FileResponse:
     return FileResponse(
         path,
         media_type=media_type,
-        headers={"Cache-Control": cache_control, **SECURITY_HEADERS},
+        # Vercel CDN faylı yaxın serverdə saxlayır (hər F5-də Python oyanmır).
+        # Hər yeni yerləşdirmədə bu keş avtomatik təmizlənir.
+        headers={"Cache-Control": cache_control, "Vercel-CDN-Cache-Control": "max-age=31536000", **SECURITY_HEADERS},
     )
 
 

@@ -16,7 +16,7 @@
 <link rel="apple-touch-icon" href="/icon-192.png?v=3">
 <title>Chatbot — Giriş</title>
 <link rel="preconnect" href="https://osivyhfeoqkjhkdwbpuv.supabase.co" crossorigin>
-<link rel="modulepreload" href="https://esm.sh/@supabase/supabase-js@2">
+<link rel="modulepreload" href="/supabase-lib.js?v=2.120.0">
 <link rel="modulepreload" href="/e2e.js?v=5">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -600,7 +600,7 @@ const need = (p, msg) => p.catch(e => { window.__fatal(msg); throw e; });
 let VAPID_PUBLIC_KEY = '';
 {
   const [lib, cfg, e2e] = await Promise.all([
-    need(import('https://esm.sh/@supabase/supabase-js@2'), 'Supabase kitabxanası yüklənmədi — internet bağlantısını yoxlayın.'),
+    need(import('/supabase-lib.js?v=2.120.0'), 'Supabase kitabxanası yüklənmədi — internet bağlantısını yoxlayın.'),
     need(import('/supabase-config.js'), 'supabase-config.js tapılmadı.'),
     need(import('/e2e.js?v=5'), 'e2e.js tapılmadı.')
   ]);

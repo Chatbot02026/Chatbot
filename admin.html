@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3">
 <link rel="apple-touch-icon" href="/icon-192.png?v=3">
 <link rel="preconnect" href="https://osivyhfeoqkjhkdwbpuv.supabase.co" crossorigin>
-<link rel="modulepreload" href="https://esm.sh/@supabase/supabase-js@2">
+<link rel="modulepreload" href="/supabase-lib.js?v=2.120.0">
 <link rel="modulepreload" href="/e2e.js?v=5">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -550,7 +550,7 @@ let sb=null, me=null, E2E=null, ring=null, myId=null;
 async function getSb(){
   if(sb)return sb;
   const [{createClient},cfg,e2e]=await Promise.all([
-    import('https://esm.sh/@supabase/supabase-js@2'),import('/supabase-config.js'),import('/e2e.js?v=5')]);
+    import('/supabase-lib.js?v=2.120.0'),import('/supabase-config.js'),import('/e2e.js?v=5')]);
   E2E=e2e;
   sb=createClient(cfg.SUPABASE_URL,cfg.SUPABASE_ANON_KEY,{
     auth:{storageKey:'chatbot-admin-auth',persistSession:true,autoRefreshToken:true}
@@ -1233,7 +1233,8 @@ async function refresh(){
   if(busy){again=true;return;}
   busy=true;
   try{
-    await Promise.all([api.loadGroups(),api.loadRequests(),api.loadArchives(),api.loadAlerts(),api.loadStatus(),api.loadProfiles().catch(x=>console.error(x))]);
+    await Promise.all([api.loadGroups().then(()=>renderGroups()),   // qruplar hazır olan kimi göstərilir
+      api.loadRequests(),api.loadArchives(),api.loadAlerts(),api.loadStatus(),api.loadProfiles().catch(x=>console.error(x))]);
     if(await api.syncKeys())await api.loadGroups();
     try{await api.loadPeople();}catch(x){console.error(x);}
     renderGroups();renderReq();renderFeed();renderArchives();renderAlerts();renderPeople();renderProfiles();
