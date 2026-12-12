@@ -621,13 +621,13 @@ const api={
   },
   async changeCode(id){
     const g=findG(id);
-    const {error}=await sb.from('groups').update({invite_code:rand()}).eq('id',id);
+    const {error}=await sb.rpc('admin_set_code',{p_group:id,p_code:rand()});
     if(error)throw error;
     log(`«${g?g.name:'?'}» qrupunun kodu dəyişdirildi`,'amber');
   },
   async setCode(id,code){
     const g=findG(id);
-    const {error}=await sb.from('groups').update({invite_code:code}).eq('id',id);
+    const {error}=await sb.rpc('admin_set_code',{p_group:id,p_code:code});
     if(error)throw error;
     log(`«${g?g.name:'?'}» qrupunun kodu əl ilə dəyişdirildi`,'amber');
   },
@@ -699,7 +699,7 @@ const api={
   async sosEnd(){const {error}=await sb.rpc('admin_sos_end');if(error)throw error;log('SOS bitdi — sistem yenidən açıqdır','ok');broadcast();},
   async clearThreat(id){
     const g=findG(id);
-    const {error}=await sb.from('groups').update({threat:false}).eq('id',id);
+    const {error}=await sb.rpc('admin_clear_threat',{p_group:id});
     if(error)throw error;
     log(`«${g?g.name:'?'}» təhlükəsiz kimi işarələndi`,'ok');
   },
