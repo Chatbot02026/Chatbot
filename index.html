@@ -1068,7 +1068,16 @@ function showMainApp(u, justApproved){
 
 /* Qrup koduna qoşulma (həm kiçik pəncərə, həm «Qrupa qoşul» bölməsi) */
 async function joinWithCode(code){
-  const { data, error } = await supabase.rpc('request_join', { p_code: code });
+  let { data, error } = await supabase.rpc('request_join', { p_code: code });
+  /* Yeni istifadəçinin hələ açarı yoxdur (PIN axırda soruşulur) — sorğudan əvvəl PIN ilə yaradılır */
+  if(!error && data?.status === 'no_key'){
+    try{
+      const u = user, id = await E2E.ensureIdentity(supabase, u);
+      if(currentUid !== u.id) return 'error';
+      ring = E2E.keyring(supabase, u.id, id.priv);
+      ({ data, error } = await supabase.rpc('request_join', { p_code: code }));
+    }catch(err){ console.error(err); toast('Şifrələmə açarı hazırlanmadı: ' + (err.message || err)); return 'error'; }
+  }
   if(error){ console.error(error); toast('Xəta: ' + error.message); return 'error'; }
   switch(data?.status){
     case 'member':        return { status:'member', group_id:data.group_id };
