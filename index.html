@@ -15,6 +15,9 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3">
 <link rel="apple-touch-icon" href="/icon-192.png?v=3">
 <title>Chatbot — Giriş</title>
+<link rel="preconnect" href="https://osivyhfeoqkjhkdwbpuv.supabase.co" crossorigin>
+<link rel="modulepreload" href="https://esm.sh/@supabase/supabase-js@2">
+<link rel="modulepreload" href="/e2e.js?v=5">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
@@ -352,7 +355,12 @@ a,button,input,select,textarea,label,[role=tab]{touch-action:manipulation;-webki
   #chat-view .chat{height:100%!important}
   #chat-view .editbar{margin-bottom:6px}
 }
+/* Yenilənəndə (F5) sessiya varsa giriş forması görünməsin — əvəzinə yüklənmə göstəricisi */
+html.booting #form-view{display:none}
+html.booting .login-card::after{content:"";display:block;width:34px;height:34px;margin:36px auto 20px;border-radius:50%;border:3px solid rgba(0,230,118,.2);border-top-color:var(--cyan);animation:boot .8s linear infinite}
+@keyframes boot{to{transform:rotate(360deg)}}
 </style>
+<script>try{ if(localStorage.getItem('chatbot-user-auth')) document.documentElement.classList.add('booting'); }catch(e){}</script>
 </head>
 <body>
 <div class="pagebg" aria-hidden="true"></div>
@@ -587,13 +595,29 @@ setTimeout(function(){
 
 <script type="module">
 let createClient, SUPABASE_URL, SUPABASE_ANON_KEY, E2E;
-try{ ({ createClient } = await import('https://esm.sh/@supabase/supabase-js@2')); }
-catch(e){ window.__fatal('Supabase kitabxanası yüklənmədi — internet bağlantısını yoxlayın.'); throw e; }
+/* Üç modul eyni vaxtda yüklənir */
+const need = (p, msg) => p.catch(e => { window.__fatal(msg); throw e; });
 let VAPID_PUBLIC_KEY = '';
-try{ ({ SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY = '' } = await import('/supabase-config.js')); }
-catch(e){ window.__fatal('supabase-config.js tapılmadı.'); throw e; }
-try{ E2E = await import('/e2e.js?v=5'); }
-catch(e){ window.__fatal('e2e.js tapılmadı.'); throw e; }
+{
+  const [lib, cfg, e2e] = await Promise.all([
+    need(import('https://esm.sh/@supabase/supabase-js@2'), 'Supabase kitabxanası yüklənmədi — internet bağlantısını yoxlayın.'),
+    need(import('/supabase-config.js'), 'supabase-config.js tapılmadı.'),
+    need(import('/e2e.js?v=5'), 'e2e.js tapılmadı.')
+  ]);
+  ({ createClient } = lib);
+  ({ SUPABASE_URL, SUPABASE_ANON_KEY, VAPID_PUBLIC_KEY = '' } = cfg);
+  E2E = e2e;
+}
+
+/* Yüklənmə göstəricisi: lazımi ekran açılan kimi götürülür */
+const bootDone = () => document.documentElement.classList.remove('booting');
+{
+  const shown = id => !document.getElementById(id).classList.contains('hidden');
+  new MutationObserver(() => {
+    if(['app','pending-view','code-view','end-view'].some(shown)) bootDone();
+  }).observe(document.body, { subtree:true, attributes:true, attributeFilter:['class'] });
+  setTimeout(bootDone, 8000);   // şəbəkə ilişsə, forma yenə görünsün
+}
 
 const configured =
   typeof SUPABASE_URL === 'string' &&
@@ -977,9 +1001,9 @@ function showPending(status, u){
 }
 
 async function gate(u, manual = false){
-  if(await checkSos()) return;
   // Admin hesabı yalnız admin panelində işləyir — burada girişə icazə verilmir
-  const { data:isAdm } = await supabase.rpc('is_admin');
+  const [sos, { data:isAdm }] = await Promise.all([checkSos(), supabase.rpc('is_admin')]);
+  if(sos) return;
   if(currentUid !== u.id) return;
   if(isAdm === true){
     await signOutClean();
@@ -1100,6 +1124,7 @@ function showAuth(session){
     $('#login-screen').classList.remove('hidden');
     return;
   }
+  if(!newUser) bootDone();
   user = newUser;
 
   // Token yenilənməsi zamanı səhifəni yenidən qurma
