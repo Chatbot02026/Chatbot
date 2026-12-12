@@ -1,9 +1,11 @@
-import time
-from collections import defaultdict, deque
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
+from pydantic import BaseModel
+from slowapi import Limiter
+from slowapi.errors import RateLimitExceeded
+from slowapi.middleware import SlowAPIMiddleware
 
 
 # FastAPI-nin daxili OpenTelemetry-si Vercel-in vendor etdiyi kitabxana ilə uyğun gəlmir
@@ -69,12 +71,10 @@ SECURITY_HEADERS = {
     "Cross-Origin-Opener-Policy": "same-origin",
 }
 
-# Bot və DDoS əleyhinə sadə sorğu limiti (IP başına sürüşən pəncərə).
+# Bot və DDoS əleyhinə sorğu limiti (slowapi): hər IP üçün bütün ünvanlar üzrə ümumi limit.
 # Qeyd: Vercel-də hər instance ayrı yaddaşa malikdir, ona görə bu əsas qoruma qatıdır;
 # güclü hücumlar üçün Vercel Firewall / WAF qaydası da əlavə edilməlidir.
-RATE_LIMIT = 120          # pəncərədə maksimum sorğu
-RATE_WINDOW = 60.0        # saniyə
-_hits: dict[str, deque[float]] = defaultdict(deque)
+RATE_LIMIT = "120/minute"
 
 
 def client_ip(request: Request) -> str:
@@ -84,28 +84,35 @@ def client_ip(request: Request) -> str:
     return request.client.host if request.client else "unknown"
 
 
+limiter = Limiter(key_func=client_ip, application_limits=[RATE_LIMIT])
+app.state.limiter = limiter
+
+
+# SlowAPIMiddleware yalnız sinxron (async olmayan) emalçını çağırır.
+@app.exception_handler(RateLimitExceeded)
+def too_many_requests(request: Request, exc: RateLimitExceeded) -> JSONResponse:
+    return JSONResponse(
+        {"detail": "Çox sayda sorğu. Bir az sonra yenidən cəhd edin."},
+        status_code=429,
+        headers={"Retry-After": "60"},
+    )
+
+
+app.add_middleware(SlowAPIMiddleware)
+
+
+# Sonra əlavə olunduğu üçün xarici qatdır: təhlükəsizlik başlıqları 429 cavabına da düşür.
 @app.middleware("http")
-async def protect(request: Request, call_next):
-    ip = client_ip(request)
-    now = time.monotonic()
-    q = _hits[ip]
-    while q and now - q[0] > RATE_WINDOW:
-        q.popleft()
-    if len(q) >= RATE_LIMIT:
-        retry = max(1, int(RATE_WINDOW - (now - q[0])))
-        return JSONResponse(
-            {"detail": "Çox sayda sorğu. Bir az sonra yenidən cəhd edin."},
-            status_code=429,
-            headers={"Retry-After": str(retry), **SECURITY_HEADERS},
-        )
-    q.append(now)
-    if len(_hits) > 5000:  # yaddaşın şişməməsi üçün köhnə qeydləri təmizlə
-        for k in [k for k, v in _hits.items() if not v or now - v[-1] > RATE_WINDOW]:
-            _hits.pop(k, None)
+async def security_headers(request: Request, call_next):
     response = await call_next(request)
     for k, v in SECURITY_HEADERS.items():
         response.headers.setdefault(k, v)
     return response
+
+
+class Health(BaseModel):
+    status: str = "ok"
+    service: str = "Chatbot"
 
 
 def serve(filename: str) -> FileResponse:
@@ -122,8 +129,8 @@ def serve(filename: str) -> FileResponse:
 
 
 @app.get("/api/health")
-async def health() -> dict[str, str]:
-    return {"status": "ok", "service": "Chatbot"}
+async def health() -> Health:
+    return Health()
 
 
 @app.get("/", include_in_schema=False)
