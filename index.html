@@ -1671,6 +1671,12 @@ async function ensurePush(){
   try{
     const reg = await navigator.serviceWorker.ready;
     let sub = await reg.pushManager.getSubscription();
+    // server açarı dəyişibsə köhnə abunəlik işləmir: yenisini yaradırıq
+    const key = urlB64(VAPID_PUBLIC_KEY), cur = sub?.options?.applicationServerKey;
+    if(sub && cur && new Uint8Array(cur).join() !== key.join()){
+      await supabase.rpc('drop_push_subscription', { p_endpoint:sub.endpoint });
+      await sub.unsubscribe(); sub = null;
+    }
     if(!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly:true, applicationServerKey:urlB64(VAPID_PUBLIC_KEY) });
     const j = sub.toJSON();
     const { error } = await supabase.rpc('save_push_subscription', { p_endpoint:j.endpoint, p_p256dh:j.keys.p256dh, p_auth:j.keys.auth });

@@ -1,12 +1,6 @@
-// Edge Function «push»: yeni mesaj gələndə qrupun digər üzvlərinin cihazlarına Web Push göndərir.
-// Mesajın mətni GÖNDƏRİLMİR (uçdan-uca şifrə qorunur): bildiriş yalnız «yeni mesaj var» deyir.
-//
-// Secrets (Supabase → Edge Functions → Secrets):
-//   VAPID_PUBLIC, VAPID_PRIVATE, VAPID_SUBJECT (məs. mailto:siz@example.com), PUSH_SECRET
-// SUPABASE_URL və SUPABASE_SERVICE_ROLE_KEY avtomatik verilir.
-// «Verify JWT» söndürülməlidir — çağıranı x-push-secret başlığı ilə yoxlayırıq.
-import { createClient } from "jsr:@supabase/supabase-js@2";
-
+// Edge Function «push»: yeni mesaj gələndə qrupun digər üzvlərinə Web Push göndərir (mətn göndərilmir).
+// Açarlar və çağırış sirri public.push_config cədvəlindədir (yalnız service_role oxuya bilir).
+// VAPID cütü ilk çağırışda serverdə yaranır. «Verify JWT» söndürülüb: x-push-secret yoxlanılır.
 const enc = new TextEncoder();
 const toB64u = (buf: ArrayBuffer | Uint8Array) => {
   const u = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
@@ -18,64 +12,70 @@ const fromB64u = (s: string) => {
   const bin = atob(s); return Uint8Array.from(bin, (c) => c.charCodeAt(0));
 };
 
-let signKey: CryptoKey | null = null;
-async function getKey() {
-  if (signKey) return signKey;
-  const pub = fromB64u(Deno.env.get("VAPID_PUBLIC")!);
-  signKey = await crypto.subtle.importKey(
-    "jwk",
-    { kty: "EC", crv: "P-256", x: toB64u(pub.slice(1, 33)), y: toB64u(pub.slice(33, 65)), d: Deno.env.get("VAPID_PRIVATE")!, ext: true },
-    { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"],
-  );
-  return signKey;
+const SB = Deno.env.get("SUPABASE_URL")!;
+const KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
+const rest = (path: string, init: RequestInit = {}) =>
+  fetch(`${SB}/rest/v1/${path}`, { ...init, headers: { apikey: KEY, Authorization: `Bearer ${KEY}`, "Content-Type": "application/json", ...(init.headers || {}) } });
+
+type Config = { push_secret: string; vapid_public: string | null; vapid_private: string | null };
+async function loadConfig(): Promise<Config> {
+  const r = await rest("push_config?select=push_secret,vapid_public,vapid_private&id=eq.1");
+  if (!r.ok) throw new Error("config " + r.status);
+  const [c] = await r.json();
+  if (c.vapid_public && c.vapid_private) return c;
+  const kp = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]) as CryptoKeyPair;
+  const pub = toB64u(await crypto.subtle.exportKey("raw", kp.publicKey));
+  const d = (await crypto.subtle.exportKey("jwk", kp.privateKey)).d!;
+  await rest("push_config?id=eq.1&vapid_public=is.null", { method: "PATCH", body: JSON.stringify({ vapid_public: pub, vapid_private: d }) });
+  return await loadConfig();
 }
 
-const jwtCache = new Map<string, { jwt: string; exp: number }>();
-async function vapidJwt(aud: string) {
-  const now = Math.floor(Date.now() / 1000);
-  const hit = jwtCache.get(aud);
-  if (hit && hit.exp - now > 600) return hit.jwt;
-  const exp = now + 12 * 3600;
+async function vapidJwt(c: Config, aud: string) {
+  const pub = fromB64u(c.vapid_public!);
+  const key = await crypto.subtle.importKey("jwk",
+    { kty: "EC", crv: "P-256", x: toB64u(pub.slice(1, 33)), y: toB64u(pub.slice(33, 65)), d: c.vapid_private!, ext: true },
+    { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
+  const exp = Math.floor(Date.now() / 1000) + 12 * 3600;
   const head = toB64u(enc.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
-  const body = toB64u(enc.encode(JSON.stringify({ aud, exp, sub: Deno.env.get("VAPID_SUBJECT") || "mailto:admin@example.com" })));
-  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, await getKey(), enc.encode(`${head}.${body}`));
-  const jwt = `${head}.${body}.${toB64u(sig)}`;
-  jwtCache.set(aud, { jwt, exp });
-  return jwt;
+  const body = toB64u(enc.encode(JSON.stringify({ aud, exp, sub: "https://osivyhfeoqkjhkdwbpuv.supabase.co" })));
+  const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(`${head}.${body}`));
+  return `${head}.${body}.${toB64u(sig)}`;
 }
 
-// Boş (payload-suz) push: brauzerin service worker-i bildirişi özü göstərir.
-async function sendPush(endpoint: string) {
-  const aud = new URL(endpoint).origin;
+async function sendPush(c: Config, endpoint: string) {
   return await fetch(endpoint, {
     method: "POST",
     headers: {
-      Authorization: `vapid t=${await vapidJwt(aud)}, k=${Deno.env.get("VAPID_PUBLIC")}`,
-      TTL: "86400",
-      Urgency: "high",
-      "Content-Length": "0",
+      Authorization: `vapid t=${await vapidJwt(c, new URL(endpoint).origin)}, k=${c.vapid_public}`,
+      TTL: "86400", Urgency: "high", "Content-Length": "0",
     },
   });
 }
 
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 Deno.serve(async (req) => {
-  if (req.headers.get("x-push-secret") !== Deno.env.get("PUSH_SECRET")) return new Response("forbidden", { status: 403 });
+  const c = await loadConfig();
+  if (req.headers.get("x-push-secret") !== c.push_secret) return new Response("forbidden", { status: 403 });
   let p: { group_id?: string; user_id?: string } = {};
   try { p = await req.json(); } catch (_) { /* boş */ }
-  if (!p.group_id) return new Response("bad request", { status: 400 });
+  const me = p.user_id ?? "00000000-0000-0000-0000-000000000000";
+  if (!p.group_id || !UUID.test(p.group_id) || !UUID.test(me)) return new Response("bad request", { status: 400 });
 
-  const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
-  const { data: mem } = await db.from("group_members").select("user_id").eq("group_id", p.group_id).neq("user_id", p.user_id ?? "00000000-0000-0000-0000-000000000000");
-  const ids = (mem ?? []).map((m: { user_id: string }) => m.user_id);
-  if (!ids.length) return new Response(JSON.stringify({ sent: 0 }));
-  const { data: subs } = await db.from("push_subscriptions").select("endpoint").in("user_id", ids);
+  const mr = await rest(`group_members?select=user_id&group_id=eq.${p.group_id}&user_id=neq.${me}`);
+  const mem: { user_id: string }[] = mr.ok ? await mr.json() : [];
+  if (!mem.length) return new Response(JSON.stringify({ sent: 0 }));
+  const sr = await rest(`push_subscriptions?select=endpoint&user_id=in.(${mem.map((m) => m.user_id).join(",")})`);
+  const subs: { endpoint: string }[] = sr.ok ? await sr.json() : [];
 
   let sent = 0, gone = 0;
-  await Promise.allSettled((subs ?? []).map(async (s: { endpoint: string }) => {
+  await Promise.allSettled(subs.map(async (s) => {
     try {
-      const r = await sendPush(s.endpoint);
-      if (r.status === 404 || r.status === 410) { gone++; await db.from("push_subscriptions").delete().eq("endpoint", s.endpoint); }
-      else if (r.ok) sent++;
+      const r = await sendPush(c, s.endpoint);
+      if (r.status === 404 || r.status === 410) {
+        gone++;
+        await rest(`push_subscriptions?endpoint=eq.${encodeURIComponent(s.endpoint)}`, { method: "DELETE" });
+      } else if (r.ok) sent++;
       else console.warn("push", r.status, await r.text().catch(() => ""));
     } catch (e) { console.warn("push error", String(e)); }
   }));

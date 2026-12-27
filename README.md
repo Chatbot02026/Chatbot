@@ -42,4 +42,7 @@ Lokal saytın əsas ünvanı `http://127.0.0.1:8000`, admin panelin ünvanı `ht
 
 E-poçt/şifrə ilə qeydiyyat, qrup yaratmaq və qrup kodu ilə qoşulmaq, real vaxtda mesajlaşma, admin tərəfindən kodun dəyişdirilməsi/qrupun silinməsi və şifrələnmiş PDF arxivi Supabase sxemi ilə işləyir. Mesajlar uçdan-uca şifrələnir (`e2e.js`): hər istifadəçinin açar cütü brauzerdə yaranır, gizli açar PIN ilə qorunur, hər qrupun ayrıca AES-256-GCM açarı var. Bazaya yalnız şifrəli mətn yazılır; girişi həmçinin TLS və RLS qaydaları məhdudlaşdırır.
 
+## SQL faylları və bildirişlər
 
+- Tam sxem: `supabase/schema.sql`. Qovluqdakı digər `.sql` faylları köhnə addımlardır. Onları yenidən işə salmayın, yeni icazə qaydalarını geri qaytara bilər.
+- Web Push: `push` Edge Function-u «Verify JWT» söndürülmüş halda yerləşdirin. VAPID açarları ilk çağırışda yaranıb `push_config` cədvəlinə yazılır; `vapid_public` dəyərini `supabase-config.js`-ə köçürün.

@@ -4,5 +4,5 @@
 export const SUPABASE_URL = 'https://osivyhfeoqkjhkdwbpuv.supabase.co';
 export const SUPABASE_ANON_KEY = 'sb_publishable_ulAwP2lNqi8TvXCx4vXjNA_ZIJqcmyG';
 
-// Web Push üçün PUBLIC açar (gizli deyil). Gizli açar yalnız Supabase Edge Function secret-ində saxlanır.
-export const VAPID_PUBLIC_KEY = 'BGfkBA9-_eaZYoo11QIEI7PYx0ZHc-V2iIFNev_mj_5BtWywwxcSkN24lFeTQCQrzSz3S0XVXGvPnoAXwcu4hwE';
+// Web Push üçün PUBLIC açar (gizli deyil). Gizli açar yalnız serverdə (public.push_config cədvəli) saxlanır.
+export const VAPID_PUBLIC_KEY = 'BLe0bLTtpW4HqC0mOdnGA3g_CwZSHkPj-8wjWwva2Kysw80qRM53T2ln-jCh-BmrC6Tl-EzH5_4iPFS0EKrJHwA';
