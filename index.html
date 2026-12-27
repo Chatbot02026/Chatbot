@@ -406,6 +406,8 @@ html.booting .login-card::after{content:"";display:block;width:34px;height:34px;
           <li data-rule="symbol">1 simvol</li>
         </ul>
 
+        <div id="forgot-row" style="text-align:right;margin:2px 0 10px"><button id="forgot" type="button" style="border:0;background:none;color:var(--cyan);font-size:13px;cursor:pointer;text-decoration:underline">Şifrəni unutdum</button></div>
+
         <button id="auth-submit" class="btn primary block" type="submit">Daxil ol</button>
         <div id="auth-err" role="alert" style="color:var(--pink);font-size:13px;margin-top:12px;min-height:18px;text-align:center"></div>
       </form>
@@ -636,6 +638,10 @@ let activeGroup = null;
 let realtime = null;
 let membersChannel = null;
 let signup = false;
+// Poçtdakı bərpa linki ilə gəlinibsə (Supabase hash-i oxuyub silməzdən əvvəl yadda saxlanır)
+const linkHash = location.hash;
+let recovering = /type=recovery/.test(linkHash);
+try{ if(recovering) sessionStorage.setItem('chatbot-recovery','1'); else recovering = sessionStorage.getItem('chatbot-recovery') === '1'; }catch(_){}
 let selectToken = 0;
 let pendingSuccess = false;
 let tab = 'chat';
@@ -1115,7 +1121,51 @@ async function joinWithCode(code){
 }
 
 /* ===== LOGIN / LOGOUT UI ===== */
+function endRecovery(){
+  recovering = false;
+  try{ sessionStorage.removeItem('chatbot-recovery'); }catch(_){}
+  document.getElementById('reset-dialog')?.remove();
+}
+
+/* Bərpa linkindən sonra yeni şifrə pəncərəsi */
+function openReset(session){
+  bootDone();
+  if(document.getElementById('reset-dialog')) return;
+  const wrap = document.createElement('div');
+  wrap.id = 'reset-dialog';
+  wrap.setAttribute('role', 'dialog');
+  wrap.setAttribute('aria-modal', 'true');
+  wrap.style.cssText = 'position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:20px;background:rgba(5,7,13,.85)';
+  wrap.innerHTML = `<form class="glass" novalidate style="width:min(420px,100%);padding:28px;border-radius:20px;text-align:center">
+    <h2 style="font-size:20px;margin-bottom:8px">Yeni şifrə</h2>
+    <p style="color:var(--muted);font-size:13px;margin-bottom:16px">Ən azı 8 simvol: böyük hərf, kiçik hərf, rəqəm və simvol.</p>
+    <input class="field" data-a type="password" maxlength="72" autocomplete="new-password" placeholder="Yeni şifrə">
+    <input class="field" data-b type="password" maxlength="72" autocomplete="new-password" placeholder="Yeni şifrəni təkrarlayın" style="margin-top:10px">
+    <div data-e role="alert" style="color:var(--pink);font-size:13px;min-height:18px;margin-top:10px"></div>
+    <button class="btn primary" type="submit" style="width:100%;padding:12px;margin-top:6px">Yadda saxla</button>
+    <button data-c type="button" style="border:0;background:none;color:var(--muted);font-size:12px;margin-top:14px;cursor:pointer;text-decoration:underline">Ləğv et</button>
+  </form>`;
+  const q = sel => wrap.querySelector(sel);
+  q('form').onsubmit = async e => {
+    e.preventDefault();
+    const a = q('[data-a]').value, err = q('[data-e]');
+    if(!passwordIsStrong(a)){ err.textContent = 'Şifrə tələblərə uyğun deyil.'; return; }
+    if(a !== q('[data-b]').value){ err.textContent = 'Şifrələr eyni deyil.'; return; }
+    const btn = q('[type="submit"]'); btn.disabled = true; err.textContent = '';
+    const { error } = await supabase.auth.updateUser({ password:a });
+    btn.disabled = false;
+    if(error){ err.textContent = /different from the old/i.test(error.message) ? 'Yeni şifrə köhnəsindən fərqli olmalıdır.' : error.message; return; }
+    endRecovery();
+    toast('Şifrəniz yeniləndi.');
+    currentUid = null;
+    showAuth(session);
+  };
+  q('[data-c]').onclick = async () => { endRecovery(); await supabase.auth.signOut(); };
+  document.body.append(wrap);
+}
+
 function showAuth(session){
+  if(recovering && session?.user) return openReset(session);
   const newUser = session?.user || null;
   const newUid = newUser?.id || null;
   if(ended){
@@ -2055,6 +2105,7 @@ if(!configured){
     $('#register-text').textContent = on ? 'Artıq hesabınız var?' : 'Hesabınız yoxdur?';
     $('#auth-toggle').textContent = on ? 'Daxil ol' : 'Hesab yarat';
     $('#password').autocomplete = on ? 'new-password' : 'current-password';
+    $('#forgot-row').classList.toggle('hidden', on);
     $('#pw-rules').classList.toggle('hidden', !on);
     $('#confirm-field').classList.toggle('hidden', !on);
     renderPwRules();
@@ -2110,6 +2161,22 @@ if(!configured){
     console.error('Auth xətası:', m);
     toast(text);
   }
+
+  /* --- Şifrəni unutdum: e-poçta bərpa linki --- */
+  $('#forgot').onclick = async () => {
+    const email = $('#email').value.trim();
+    $('#auth-err').textContent = '';
+    if(!email) return authError('Əvvəlcə e-poçt ünvanınızı yazın, sonra «Şifrəni unutdum» basın.');
+    const btn = $('#forgot');
+    btn.disabled = true;
+    try{
+      const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/' });
+      if(error) return authError(/not authorized|sending/i.test(error.message) ? 'Məktub göndərilmədi. Adminə bildirin.' : error);
+      toast('Poçtunuzu yoxlayın.');
+      $('#auth-err').textContent = 'Bu ünvanla hesab varsa, şifrəni yeniləmək üçün link göndərildi. Spam qovluğuna da baxın.';
+    }finally{ btn.disabled = false; }
+  };
+  if(/error_code=otp_expired/.test(linkHash)) authError('Linkin vaxtı bitib və ya artıq istifadə olunub. «Şifrəni unutdum» ilə yenisini istəyin.');
 
   /* --- Giriş / qeydiyyat --- */
   $('#auth-form').onsubmit = async e => {
