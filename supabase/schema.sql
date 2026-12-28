@@ -705,7 +705,7 @@ AS $function$
 begin
   begin
     perform net.http_post(
-      url     := 'https://osivyhfeoqkjhkdwbpuv.supabase.co/functions/v1/push',
+      url     := 'https://dzcjmaobvtctmzgwzncn.supabase.co/functions/v1/push',
       headers := jsonb_build_object('Content-Type', 'application/json',
                    'x-push-secret', (select push_secret from public.push_config where id = 1)),
       body    := jsonb_build_object('group_id', new.group_id, 'user_id', new.user_id),

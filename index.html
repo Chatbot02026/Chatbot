@@ -15,7 +15,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png?v=3">
 <link rel="apple-touch-icon" href="/icon-192.png?v=3">
 <title>Chatbot — Giriş</title>
-<link rel="preconnect" href="https://osivyhfeoqkjhkdwbpuv.supabase.co" crossorigin>
+<link rel="preconnect" href="https://dzcjmaobvtctmzgwzncn.supabase.co" crossorigin>
 <link rel="modulepreload" href="/supabase-lib.js?v=2.120.0">
 <link rel="modulepreload" href="/e2e.js?v=5">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -360,7 +360,7 @@ html.booting #form-view{display:none}
 html.booting .login-card::after{content:"";display:block;width:34px;height:34px;margin:36px auto 20px;border-radius:50%;border:3px solid rgba(0,230,118,.2);border-top-color:var(--cyan);animation:boot .8s linear infinite}
 @keyframes boot{to{transform:rotate(360deg)}}
 </style>
-<script>try{ if(localStorage.getItem('chatbot-user-auth')) document.documentElement.classList.add('booting'); }catch(e){}</script>
+<script>try{ if(localStorage.getItem('chatbot-user-auth-eu')) document.documentElement.classList.add('booting'); }catch(e){}</script>
 </head>
 <body>
 <div class="pagebg" aria-hidden="true"></div>
@@ -1923,7 +1923,7 @@ async function endScreen(kind, icon, title, text){
   $('#end-title').textContent = title;
   $('#end-text').textContent = text;
   try{ await signOutClean(); }catch(_){}
-  try{ localStorage.removeItem('chatbot-user-auth'); }catch(_){}
+  try{ localStorage.removeItem('chatbot-user-auth-eu'); }catch(_){}
 }
 
 /* ===== SOS yoxlaması ===== */
@@ -2037,7 +2037,7 @@ if(!configured){
 }else{
   // İstifadəçi girişi admin panelindən AYRI saxlanır — bir-birinə qarışmır
   supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY, {
-    auth: { storageKey: 'chatbot-user-auth' }
+    auth: { storageKey: 'chatbot-user-auth-eu' }
   });
 
   /* --- Qeydiyyat / giriş keçidi --- */

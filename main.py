@@ -41,7 +41,7 @@ STATIC_FILES: dict[str, tuple[str, str]] = {
 }
 
 # Supabase layihəsinin ünvanı (supabase-config.js ilə eyni). Dəyişəndə burada da yenilə.
-SUPABASE_HOST = "osivyhfeoqkjhkdwbpuv.supabase.co"
+SUPABASE_HOST = "dzcjmaobvtctmzgwzncn.supabase.co"
 
 # XSS və məlumat sızması əleyhinə: yalnız lazım olan mənbələrə icazə verilir.
 # 'unsafe-inline' səhifələrdəki daxili <script>/<style> üçün qalır, qalan hər şey məhdudlaşdırılıb.

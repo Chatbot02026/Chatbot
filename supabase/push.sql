@@ -44,7 +44,7 @@ returns trigger language plpgsql security definer set search_path = public, exte
 begin
   begin
     perform net.http_post(
-      url     := 'https://osivyhfeoqkjhkdwbpuv.supabase.co/functions/v1/push',
+      url     := 'https://dzcjmaobvtctmzgwzncn.supabase.co/functions/v1/push',
       headers := jsonb_build_object('Content-Type', 'application/json', 'x-push-secret', '__PUSH_SECRET__'),
       body    := jsonb_build_object('group_id', new.group_id, 'user_id', new.user_id),
       timeout_milliseconds := 5000

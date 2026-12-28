@@ -37,7 +37,7 @@ async function vapidJwt(c: Config, aud: string) {
     { name: "ECDSA", namedCurve: "P-256" }, false, ["sign"]);
   const exp = Math.floor(Date.now() / 1000) + 12 * 3600;
   const head = toB64u(enc.encode(JSON.stringify({ typ: "JWT", alg: "ES256" })));
-  const body = toB64u(enc.encode(JSON.stringify({ aud, exp, sub: "https://osivyhfeoqkjhkdwbpuv.supabase.co" })));
+  const body = toB64u(enc.encode(JSON.stringify({ aud, exp, sub: "https://dzcjmaobvtctmzgwzncn.supabase.co" })));
   const sig = await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, key, enc.encode(`${head}.${body}`));
   return `${head}.${body}.${toB64u(sig)}`;
 }
